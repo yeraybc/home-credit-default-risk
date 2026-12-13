@@ -344,7 +344,7 @@ class WoEEncoder(BaseEstimator, TransformerMixin):
     desviación media de 0,0164 y máxima de 0,7551, concentrada en los niveles pequeños (0,2193 de
     media en las 558 filas de niveles con menos de 200 clientes). Sobre validación no hay
     diferencia, porque ahí se transforma con la tabla ya ajustada, que es lo correcto. Lo que
-    queda abierto es si al modelo de la Fase 4 hay que darle esta columna cruzada por fold, y es
+    queda abierto es si al modelo del modelado hay que darle esta columna cruzada por fold, y es
     decisión de esa fase y no de esta.
     """
 
@@ -432,7 +432,7 @@ def registrar_limites(winsorizador: Winsorizador, sobrescribir: bool = False) ->
     """Deja en `params.py` lo reestimado, y devuelve el informe de la puerta.
 
     Va aquí y no dentro del `fit` a propósito. `fijar_operativo()` escribe en un diccionario a
-    nivel de módulo, así que dentro del `fit` cada fold del CV de la Fase 4 lo reescribiría y
+    nivel de módulo, así que dentro del `fit` cada fold del CV del modelado lo reescribiría y
     ganaría el último, que es un estado global a merced de en qué orden corran los ajustes.
     Fuera, el `fit` es puro y el registro lo escribe una sola vez quien ajusta en serio.
 

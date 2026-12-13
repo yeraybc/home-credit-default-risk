@@ -1,14 +1,32 @@
-# Home Credit Default Risk
+# Home Credit: qué distingue a quien no paga
 
 [![Python](https://img.shields.io/badge/Python-3.9-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![CI](https://github.com/yeraybc/home-credit-default-risk/actions/workflows/ci.yml/badge.svg)](https://github.com/yeraybc/home-credit-default-risk/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Last commit](https://img.shields.io/github/last-commit/yeraybc/home-credit-default-risk)
 
-Pipeline de credit scoring end-to-end sobre el dataset de Home Credit: 307.511 solicitudes de crédito, un target binario de impago y cuatro tablas relacionales analizadas a fondo.
+**Dos columnas que por separado no dicen nada, divididas entre sí, separan a los clientes que impagan un 5,64% de los que impagan un 18,61%.** Encontrar ese tipo de señal en 31 millones de filas de historial de crédito, y demostrar que es real, es de lo que trata este proyecto.
+
+Es un análisis exploratorio completo sobre cuatro tablas relacionales de [Home Credit](https://www.kaggle.com/c/home-credit-default-risk): una hipótesis, un contraste estadístico y un tamaño del efecto detrás de cada decisión, y una matriz de 163 features reproducible como resultado.
+
+![Tasa de default según el historial de mora, el importe concedido y el motivo de rechazo](docs/hallazgos.svg)
+
+<sub>Cifras de los outputs de `02_eda_bureau.ipynb` (mora) y `04_eda_previous_application.ipynb` (importe y rechazo).</sub>
+
+## Qué demuestra y dónde comprobarlo
+
+| Capacidad | Qué hay aquí | Dónde verlo |
+|---|---|---|
+| Encontrar señal donde no se ve | El ratio deuda/crédito pasa de ruido (< 0,011) a un rank-biserial de 0,1828 | [`02_eda_bureau.ipynb`](notebooks/02_eda_bureau.ipynb) |
+| Detectar errores silenciosos | Una flag de mora daba por limpios a 1.834 de los 3.334 clientes con mora activa | [`02_eda_bureau.ipynb`](notebooks/02_eda_bureau.ipynb) |
+| Rigor estadístico | Mann-Whitney, Chi², Fisher y z-test, con Bonferroni y umbral de tamaño del efecto | [Metodología](#metodología) |
+| Trabajar con volumen | 31M de filas y de 4,9 GB a 0,5 GB en memoria | [`loader.py`](src/data/loader.py) |
+| Evitar fugas de información | Selección por Information Value medida solo sobre entrenamiento | [`selection.py`](src/features/selection.py) |
+| Código en el que se puede confiar | 1.072 pruebas y CI en cada push y PR | [`tests/`](tests) |
 
 ## Índice
 
+- [Qué demuestra y dónde comprobarlo](#qué-demuestra-y-dónde-comprobarlo)
 - [Motivación detrás del proyecto](#motivación-detrás-del-proyecto)
 - [Estado del proyecto](#estado-del-proyecto)
 - [Estructura del proyecto](#estructura-del-proyecto)
@@ -33,20 +51,16 @@ Y una segunda lección que atraviesa la fase de agregación: al comprimir 1,7 mi
 
 ## Estado del proyecto
 
-```
-Fase 1: Setup               ✅ Completado
-Fase 2: EDA                 ✅ Cerrado, 4 de 4 tablas del alcance
-Fase 3: Feature Engineering 🔄 Bloques 0 a 5 cerrados, pendiente el PR del bloque 5
-Fase 4: Modelado            ⏳ Pendiente
-Fase 5: Interpretabilidad   ⏳ Pendiente
-Fase 6: API REST            ⏳ Pendiente
-Fase 7: Docker + MLflow     ⏳ Pendiente
-Fase 8: Monitorización      ⏳ Pendiente
-```
+**Proyecto cerrado con este alcance:** análisis exploratorio de las cuatro tablas y feature engineering. Es un proyecto de análisis, no un modelo de scoring desplegado.
 
-Las cuatro tablas están analizadas y auditadas, con recomputación desde el crudo y con su receta de features exportada; la síntesis maestra del EDA no se escribe, decisión cerrada. La Fase 3 ya cierra sus seis bloques: ensambla las tres tablas auxiliares sobre los 307.492 clientes de la población de modelado (180 columnas de capa 1), selecciona con Information Value medido sobre los 245.993 clientes de entrenamiento y deja una matriz final de 164 features junto con el pipeline de scikit-learn que las produce, ambos persistidos y reproducibles sin volver a tocar los datos crudos.
+| Parte | Estado |
+|---|---|
+| EDA | Cerrado, 4 de 4 tablas del alcance |
+| Feature engineering | Cerrado: ensamblado, selección y pipeline reproducible |
 
-El EDA **no modifica los datos**. Todo lo que aquí aparece como "imputar", "cappear" o "crear feature" es una decisión razonada, no una transformación aplicada: la materialización ocurre en el pipeline de la Fase 3, ajustado al split de entrenamiento para no filtrar información del target.
+Las cuatro tablas están analizadas y auditadas, con recomputación desde el crudo y con su receta de features exportada; la síntesis maestra del EDA no se escribe, decisión cerrada. El feature engineering ensambla las tres tablas auxiliares sobre los 307.492 clientes de la población de modelado (180 columnas de capa 1), selecciona con Information Value medido sobre los 245.993 clientes de entrenamiento y deja una matriz final de 163 features junto con el pipeline de scikit-learn que las produce, ambos persistidos y reproducibles sin volver a tocar los datos crudos.
+
+El EDA **no modifica los datos**. Todo lo que aquí aparece como "imputar", "cappear" o "crear feature" es una decisión razonada, no una transformación aplicada: la materialización ocurre en el pipeline de features, ajustado al split de entrenamiento para no filtrar información del target.
 
 ## Estructura del proyecto
 
@@ -60,23 +74,21 @@ home-credit-default-risk/
 │   └── 05_feature_engineering.ipynb           # Ensamblado, Information Value y selección final
 ├── src/
 │   ├── data/loader.py                         # Carga de las tablas y reducción de memoria
-│   ├── features/
-│   │   ├── split.py                           # Partición estratificada de entrenamiento y validación
-│   │   ├── cleaning.py                        # Validez de dominio a nivel fila, por tabla
-│   │   ├── application.py                     # Features de la tabla principal
-│   │   ├── agg_bureau.py                      # Agregación de bureau por cliente
-│   │   ├── agg_bureau_balance.py              # Agregación de bureau_balance por cliente
-│   │   ├── agg_previous.py                    # Agregación de previous_application por cliente
-│   │   ├── transformers.py                    # Winsorizador, agrupador de raras y WoE a medida
-│   │   ├── pipeline.py                        # Pipeline y ColumnTransformer de scikit-learn
-│   │   ├── iv.py                              # Information Value y binning por WoE
-│   │   ├── selection.py                       # Selección final, redundancia y encoding
-│   │   ├── eval.py                            # EvaluadorSenal: señal de features agregadas
-│   │   ├── recipes.py                         # Exportación de la receta de cada tabla
-│   │   ├── params.py                          # Cortes y umbrales de modelado, con su procedencia
-│   │   └── build_features.py                  # Orquestador: matriz final y pipeline persistido
-│   ├── models/                                # Pendiente: Fase 4
-│   └── monitoring/                            # Pendiente: Fase 8
+│   └── features/
+│       ├── split.py                           # Partición estratificada de entrenamiento y validación
+│       ├── cleaning.py                        # Validez de dominio a nivel fila, por tabla
+│       ├── application.py                     # Features de la tabla principal
+│       ├── agg_bureau.py                      # Agregación de bureau por cliente
+│       ├── agg_bureau_balance.py              # Agregación de bureau_balance por cliente
+│       ├── agg_previous.py                    # Agregación de previous_application por cliente
+│       ├── transformers.py                    # Winsorizador, agrupador de raras y WoE a medida
+│       ├── pipeline.py                        # Pipeline y ColumnTransformer de scikit-learn
+│       ├── iv.py                              # Information Value y binning por WoE
+│       ├── selection.py                       # Selección final, redundancia y encoding
+│       ├── eval.py                            # EvaluadorSenal: señal de features agregadas
+│       ├── recipes.py                         # Exportación de la receta de cada tabla
+│       ├── params.py                          # Cortes y umbrales de modelado, con su procedencia
+│       └── build_features.py                  # Orquestador: matriz final y pipeline persistido
 ├── config/
 │   ├── config.yaml                            # Parámetros centralizados del proyecto
 │   ├── bureau_features.yaml                   # Receta de features de bureau
@@ -85,10 +97,11 @@ home-credit-default-risk/
 ├── data/
 │   ├── raw/                                   # CSVs de Kaggle (no versionados, 2,5 GB)
 │   ├── processed/                             # Split, matrices X/y, cortes y registro de selección
-│   └── external/                              # Enriquecimiento macro (fase futura)
+│   └── external/                              # Enriquecimiento macro (sin usar)
+├── docs/hallazgos.svg                         # Gráfico de portada
 ├── models/
 │   └── pipeline_features.joblib               # Pipeline de features ajustado sobre entrenamiento
-├── tests/                                     # 1.044 pruebas: loader, features, pipeline y selección
+├── tests/                                     # 1.072 pruebas: loader, features, pipeline y selección
 ├── .github/
 │   ├── workflows/ci.yml                       # Verificación en cada push y PR
 │   └── scripts/check.py                       # Sintaxis, dependencias, kernel y tipografía
@@ -99,7 +112,7 @@ home-credit-default-risk/
 └── README.md
 ```
 
-Las recetas de `config/` no son documentación: se exportan desde el ranking consolidado de cada notebook con `exportar_receta()`, por lo que no pueden desincronizarse respecto de lo que concluyó el EDA, y el pipeline de Fase 3 las consume a partir de ese ranking. Las tres comparten un esquema, con vocabulario cerrado en `decision` (un estado que no encaje rompe el export en vez de colarse), un campo `firmeza` que separa lo target-independiente de lo que hay que remedir sobre el split, y `control: true` en las features que se quedan pase lo que pase con su capacidad predictiva.
+Las recetas de `config/` no son documentación: se exportan desde el ranking consolidado de cada notebook con `exportar_receta()`, por lo que no pueden desincronizarse respecto de lo que concluyó el EDA, y el pipeline de features las consume a partir de ese ranking. Las tres comparten un esquema, con vocabulario cerrado en `decision` (un estado que no encaje rompe el export en vez de colarse), un campo `firmeza` que separa lo target-independiente de lo que hay que remedir sobre el split, y `control: true` en las features que se quedan pase lo que pase con su capacidad predictiva.
 
 ## Fuente de datos
 
@@ -115,7 +128,7 @@ Las recetas de `config/` no son documentación: se exportan desde el ranking con
 | `credit_card_balance` | 3.840.312 | Muchos-a-uno con `previous_application` | Fuera de alcance |
 | `installments_payments` | 13.605.401 | Muchos-a-uno con `previous_application` | Fuera de alcance |
 
-El alcance se fijó en cuatro tablas de forma deliberada: entre analizar las siete y terminar el pipeline hasta el deployment, este proyecto prioriza lo segundo. Las cuatro cubren las tres fuentes de información distintas del problema (la solicitud que se evalúa, el buró externo y el historial interno del prestamista), mientras que las tres restantes son paneles de pagos de créditos ya concedidos, por lo que aportan una cuarta dimensión y no tres.
+El alcance se fijó en cuatro tablas de forma deliberada: profundidad antes que cobertura. Las cuatro cubren las tres fuentes de información distintas del problema (la solicitud que se evalúa, el buró externo y el historial interno del prestamista), mientras que las tres restantes son paneles de pagos de créditos ya concedidos, por lo que aportan una cuarta dimensión y no tres.
 
 El target está desbalanceado: **24.825 impagos de 307.511 solicitudes, un 8,07%**. Las tablas auxiliares no tienen target propio, así que el análisis a nivel de fila lo hereda vía merge y el de nivel de cliente lo recupera tras la agregación.
 
@@ -131,7 +144,7 @@ Los criterios que se aplican de forma sistemática:
 4. **Control de composición en toda feature agregada:** se mide de forma global y condicionada al flag de presencia; se reportan ambas.
 5. **Redundancia medida sobre la feature agregada y no sobre la columna cruda**, con el estadístico correspondiente: Pearson si es magnitud, V de Cramér si es flag.
 6. **Validez de dominio separada de la señal.** Un importe de 396 millones es un error de captura y se revierte aunque su cola tenga señal; un extremo plausible con señal se conserva.
-7. **La medición que sustenta el 16,20% de la decisión es la que se exporta a la receta**, no la última registrada ni la única que pasó por el acumulador. Las auditorías encontraron tres casos donde no coincidían.
+7. **La medición que sustenta la decisión es la que se exporta a la receta**, no la última registrada ni la única que pasó por el acumulador. Las auditorías encontraron tres casos donde no coincidían.
 
 Contrastes: U de Mann-Whitney con rank-biserial para variables continuas, z-test de proporciones para variables categóricas, Chi² y V de Cramér para variables categóricas, y Fisher exacto para eventos raros.
 
@@ -173,7 +186,7 @@ La misma estructura tripartita de nulo, cero y valor aparece en la cuota del bur
 
 De las 43 variables con cola analizadas en la tabla principal, 20 pasaron el filtro tras Bonferroni, y lo hicieron **en dos direcciones opuestas**: los outliers financieros y de scores tienen delta negativo (`EXT_SOURCE_2` -6,28pp, son los mejores pagadores del dataset) y los de conteo familiar y círculo social lo tienen positivo (`DEF_60_CNT_SOCIAL_CIRCLE` +6,84pp). Una única regla de capping habría borrado ambas.
 
-El caso extremo está en `bureau`: el límite de crédito negativo en tarjeta afecta a **323 clientes, el 0,123%** de los que tienen historial, con un delta de **+12,72pp**, el más alto de la tabla. Severidad máxima e impacto de cartera casi nulo: la Fase 3 no la descarta por su Information Value bajo (0,0020 sin la presencia del buró), la conserva protegida por la severidad del efecto medido.
+El caso extremo está en `bureau`: el límite de crédito negativo en tarjeta afecta a **323 clientes, el 0,123%** de los que tienen historial, con un delta de **+12,72pp**, el más alto de la tabla. Severidad máxima e impacto de cartera casi nulo: la fase de features no la descarta por su Information Value bajo (0,0020 sin la presencia del buró), la conserva protegida por la severidad del efecto medido.
 
 ### El panel mensual aporta la dimensión que el snapshot no ve
 
@@ -205,11 +218,9 @@ La sobreconcesión va en contra de la intuición: recibir **menos** de lo pedido
 - **Configuración:** `PyYAML`
 - **CI:** GitHub Actions
 
-Previsto para las siguientes fases: `XGBoost`, `LightGBM`, `SHAP`, `FastAPI`, `Docker`, `MLflow` y `Evidently`.
-
 ## Limitaciones reconocidas
 
-- **Las tasas de default están calculadas sobre `application_train` completo.** Sirven para explorar y fijar la receta, pero toda decisión basada en la asociación con el target se reconfirmó en el split de entrenamiento en la Fase 3 (245.993 clientes), no sobre la cartera completa. Los descartes por redundancia estructural son target-independientes y quedan firmes: el campo `firmeza` de cada receta indica cuáles son.
+- **Las tasas de default están calculadas sobre `application_train` completo.** Sirven para explorar y fijar la receta, pero toda decisión basada en la asociación con el target se reconfirmó en el split de entrenamiento en la fase de features (245.993 clientes), no sobre la cartera completa. Los descartes por redundancia estructural son target-independientes y quedan firmes: el campo `firmeza` de cada receta indica cuáles son.
 - **Pseudoreplicación en el análisis a nivel de fila.** Los tests de la Fase A tratan millones de créditos como observaciones independientes, aunque están anidados en clientes que comparten target. Los p-valores son anticonservadores, por lo que las decisiones se basan en el tamaño del efecto y en la revalidación a nivel de cliente.
 - **Causalidad.** La asociación entre edad y default (12,29% en la franja de 20 a 25 años frente al 3,66% en la de 65 a 70 años) es consistente con la estabilidad financiera acumulada, pero no descarta un sesgo de selección: quien impagó joven puede no seguir en el dataset de mayor edad.
 - **Eventos raros.** Varias de las señales más severas ocurren en cientos de casos (323 clientes con límite de crédito negativo, 284 con registro fantasma). Se reportan siempre con su n y su estabilidad fuera de muestra está por demostrar.
@@ -242,14 +253,14 @@ Previsto para las siguientes fases: `XGBoost`, `LightGBM`, `SHAP`, `FastAPI`, `D
    ```
    Los notebooks corren limpios de arriba abajo con Restart & Run All. `bureau_balance` tiene 27 millones de filas, así que conviene tener RAM disponible: `reduce_mem_usage` en [src/data/loader.py](src/data/loader.py) baja los dtypes al mínimo sin perder rango y ahorra más del 60% de memoria.
 
-5. **Construye la matriz de la Fase 3** (necesita los CSVs del paso 3):
+5. **Construye la matriz de features** (necesita los CSVs del paso 3):
    ```bash
    make features    # ensambla, ajusta el pipeline y persiste en data/processed/ y models/
    ```
 
 6. **Pasa los tests:**
    ```bash
-   make test    # 1.044 pruebas; CI corre sin los CSVs de Kaggle, así que se salta lo que los necesita
+   make test    # 1.072 pruebas; CI corre sin los CSVs de Kaggle, así que se salta lo que los necesita
    make lint    # ruff sobre src/
    ```
    La verificación de sintaxis, kernel, dependencias y tipografía va aparte y necesita un intérprete 3.10 o superior, no el del venv:

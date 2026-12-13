@@ -3,7 +3,6 @@ paths:
   processed_data: "data/processed"
   external_data:  "data/external"
   models:         "models"
-  reports:        "monitoring/reports"
 
 # Este fichero lleva infraestructura. Los cortes de modelado viven en src/features/params.py,
 # que es donde cada uno declara su procedencia y si hay que reajustarlo sobre el split.
@@ -19,19 +18,3 @@ dataset:
 
 modeling:
   random_state:    42
-  cv_folds:        5
-  optuna_metric:   "roc_auc"
-  optuna_n_trials: 100
-
-monitoring:
-  psi_threshold:   0.2    # > 0.2 → drift significativo, reentrenar
-  drift_threshold: 0.05
-
-api:
-  host:          "0.0.0.0"
-  port:          8000
-  model_version: "latest"
-
-mlflow:
-  experiment_name: "home-credit-default-risk"
-  tracking_uri:    "mlruns"

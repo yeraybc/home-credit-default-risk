@@ -381,7 +381,7 @@ def test_el_dia_recodificado_sobrevive_a_una_segunda_pasada(entrada):
 # --- el contrato de la maquinaria de scikit-learn ---------------------------------------------
 # Las cinco propiedades que exige `sklearn.md`. Dos ya están arriba (que la salida sea un frame
 # con nombres y que `get_feature_names_out` case con ella); estas son las tres que faltan, y las
-# tres son de la Fase 4 y de la 6: `clone` es lo que reajusta el pipeline por fold en el CV,
+# tres son del uso posterior: `clone` es lo que reajusta el pipeline por fold en el CV,
 # `joblib` es como llega a la API, y la categoría no vista es lo que la API va a recibir.
 
 NUEVAS = {
@@ -393,7 +393,7 @@ NUEVAS = {
 
 
 def test_clonar_y_reajustar_reproduce_los_mismos_parametros(entrada, objetivo):
-    """`clone` es lo que usa el CV de la Fase 4 para reajustar por fold: tiene que dar lo mismo."""
+    """`clone` es lo que usa el CV del modelado para reajustar por fold: tiene que dar lo mismo."""
     from sklearn.base import clone
 
     original = construir_pipeline().fit(entrada, objetivo)

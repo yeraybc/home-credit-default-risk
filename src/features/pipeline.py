@@ -656,7 +656,7 @@ def construir_pipeline() -> Pipeline:
             # la ausencia de cada una está declarado arriba, en los cuatro grupos, y un test lo
             # comprueba contra la tabla real. Contrastar la mediana contra dejar el NaN, que es
             # el proviso que el EDA dejó abierto para `DAYS_EMPLOYED`, necesita un modelo y por
-            # eso es de la Fase 4.
+            # eso es del modelado.
             ("num", SimpleImputer(strategy="median"), list(NUMERICAS + NUMERICAS_AUX)),
             ("ohe", ohe, list(CATEGORICAS_OHE)),
             (
@@ -710,7 +710,7 @@ def construir_pipeline() -> Pipeline:
             ("columnas", columnas),
             # El suelo va declarado en `params.py`. A cero no elimina ninguna hoy: medido sobre
             # train, la más pobre de las 20 `FLAG_DOCUMENT_*` es la 12, con una sola observación
-            # a 1. Está por el fold del CV de la Fase 4 donde esa bandera sí se quede constante y
+            # a 1. Está por el fold del CV del modelado donde esa bandera sí se quede constante y
             # el número de columnas cambie entre folds.
             ("varianza", VarianceThreshold(threshold=valor("app_umbral_varianza"))),
             ("seleccion", configurar_selector()),

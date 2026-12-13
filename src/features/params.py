@@ -138,7 +138,7 @@ PARAMS: dict[str, Parametro] = {
     # 7 impagos.
     #
     # Aparte de eso, impide el log de cero. Sobre train hoy ningún nivel de ORGANIZATION_TYPE se
-    # queda sin positivos ni sin negativos, pero sí puede pasar en un fold del CV de la Fase 4 o
+    # queda sin positivos ni sin negativos, pero sí puede pasar en un fold del CV del modelado o
     # en lo que llegue a la API.
     "suavizado_woe": Parametro(
         20,
