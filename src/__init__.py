@@ -1,5 +1,5 @@
-"""src — paquete principal del proyecto.
+"""src: paquete principal del proyecto.
 
-Capas (de abajo a arriba): data → features → models → monitoring.
-Cada capa solo importa de la inmediatamente inferior.
+`data` carga las tablas y `features` las convierte en la matriz final. `features` importa de
+`data`, nunca al revés.
 """

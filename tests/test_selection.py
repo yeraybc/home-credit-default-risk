@@ -124,7 +124,7 @@ def test_la_rama_por_defecto_sigue_existiendo_para_lo_no_declarado(tabla):
     assert _detalle(recomendaciones, "FLAG_INVENTADA") == DETALLE_GENERICO
 
 
-# --- el registro de selección del 5.6 -----------------------------------------------------------
+# --- el registro de selección
 
 
 def test_toda_decision_iv_que_no_descarta_apunta_a_una_columna_de_la_matriz():
@@ -144,7 +144,7 @@ def test_una_decision_iv_sin_criterio_o_sin_motivo_revienta():
         DecisionIV("conservar", "algo", " ")
 
 
-# --- el detector de pares redundantes del 5.7 ---------------------------------------------------
+# --- el detector de pares redundantes de la redundancia entre tablas
 
 N = 20_000
 
@@ -268,9 +268,9 @@ def test_los_pares_declarados_van_en_orden_alfabetico_y_dentro_de_bureau():
 
 
 # Las 20 protegidas del 5.8, escritas a mano para que el test no las derive por el mismo camino
-# que el código: las nueve del 5.7 que siguen (el término de la interacción dejó de estarlo en la
-# auditoría del bloque 5) y las once fuentes de presencia, condicionadas desde entonces a que algo
-# de lo que recuperan siga en la matriz del fold.
+# que el código: las nueve de la redundancia entre tablas que siguen (el término de la interacción
+# dejó de estarlo en la auditoría de la selección por IV) y las once fuentes de presencia,
+# condicionadas desde entonces a que algo de lo que recuperan siga en la matriz del fold.
 PROTEGIDAS_5_8 = {
     # control: true de las recetas
     "HAS_BUREAU_HISTORY",
@@ -318,9 +318,9 @@ def test_las_funciones_de_presencia_leen_exactamente_estas_columnas():
 
 def test_una_fuente_sin_nada_vivo_que_recuperar_no_se_protege(monkeypatch):
     """`HAS_BUREAU_OVERDUE_HISTORY` solo recupera `BUREAU_MAX_OVERDUE_EVER`, que ya no sale fija:
-    es un perdedor del 5.7 cuya ganadora puede no quedarse. La fuente se protege, condicionada a
-    esa columna. La otra dirección: con la columna entre los descartes fijos, la fuente deja de
-    protegerse y sale por su receta."""
+    es un perdedor de la redundancia entre tablas cuya ganadora puede no quedarse. La fuente se
+    protege, condicionada a esa columna. La otra dirección: con la columna entre los descartes
+    fijos, la fuente deja de protegerse y sale por su receta."""
     assert protecciones_de_presencia()["HAS_BUREAU_OVERDUE_HISTORY"] == ("BUREAU_MAX_OVERDUE_EVER",)
     assert "HAS_BUREAU_OVERDUE_HISTORY" not in descartes_fijos()
 
@@ -363,9 +363,10 @@ def test_configurar_selector_pasa_las_fuentes_condicionadas_fuera_de_las_protegi
     assert selector.descartes["BB_ANY_DPD_FLAG"] == brutos["BB_ANY_DPD_FLAG"]
 
 
-# Los cinco que pierden su par en el 5.7 sin otro motivo fijo de salida, con su ganadora, a mano.
-# `BUREAU_HAS_ANY_OVERDUE`, `BUREAU_OVERDUE_UNION` y `BUREAU_DAYS_CREDIT_UPDATE_FLAG` también
-# pierden su par, pero ya salen por su `degradada` del 5.6 y no esperan a la ganadora.
+# Los cinco que pierden su par en la redundancia entre tablas sin otro motivo fijo de salida, con su
+# ganadora, a mano. `BUREAU_HAS_ANY_OVERDUE`, `BUREAU_OVERDUE_UNION` y
+# `BUREAU_DAYS_CREDIT_UPDATE_FLAG` también pierden su par, pero ya salen por su `degradada` del
+# registro de selección y no esperan a la ganadora.
 PERDEDORES_5_7 = {
     "BB_MANY_CREDITS_FLAG": ("BUREAU_COUNT_COLA",),
     "BUREAU_CLOSED_COUNT": ("BB_MONTHS_TOTAL",),
@@ -380,13 +381,14 @@ def test_los_perdedores_del_5_7_son_los_que_no_tienen_otro_motivo_fijo():
 
 
 def test_ningun_perdedor_del_5_7_sale_fijo_solo_por_su_par():
-    """La regla del 5.7 supone que la ganadora se queda: un perdedor sin otro motivo no puede salir
-    fijo, porque el 5.6 o el IV pueden sacar también a la ganadora."""
+    """La regla de la redundancia entre tablas supone que la ganadora se queda: un perdedor sin otro
+    motivo no puede salir fijo, porque el registro de selección o el IV pueden sacar también a la
+    ganadora."""
     descartes = descartes_fijos()
     for perdedor in PERDEDORES_5_7:
         assert perdedor not in descartes, perdedor
     for perdedor in ("BUREAU_HAS_ANY_OVERDUE", "BUREAU_OVERDUE_UNION"):
-        assert "degradada en el 5.6" in descartes[perdedor], perdedor
+        assert "degradada en el registro de selección" in descartes[perdedor], perdedor
         assert "redundante con" in descartes[perdedor], perdedor
 
 
@@ -442,7 +444,7 @@ def test_los_dos_pares_reabiertos_del_5_7_quedan_con_las_dos():
         assert DECISIONES_REDUNDANCIA[par].queda == par
 
 
-# --- informe_redundancia() del 5.7, el criterio con estratos cruzados ----------------------------
+# --- informe_redundancia() del 5.7, el criterio con estratos cruzados
 
 
 def _pares_de(a, b):
@@ -601,7 +603,7 @@ def test_las_dos_protegidas_se_quedan_las_dos(monkeypatch):
     assert inf["queda"] == ("HAS_BUREAU_HISTORY", "HAS_PREV_APPLICATION")
 
 
-# --- estabilidad_banda() y seleccion_final() del 5.8 ---------------------------------------------
+# --- estabilidad_banda() y seleccion_final() de la selección final
 
 
 @pytest.fixture(scope="module")
@@ -674,14 +676,14 @@ def test_estabilidad_banda_no_muta_el_selector_original(matriz_banda):
     assert selector.quedan_ == quedan_antes
 
 
-# --- seleccion_final(), con las cuatro dependencias aisladas por monkeypatch --------------------
+# --- seleccion_final(), con las cuatro dependencias aisladas por monkeypatch
 
 
 class _SelectorFalso:
     """Lo que `seleccion_final()` le pide a `named_steps['seleccion']`: `iv_`, lo que el umbral
     decide (`candidatas` y `protegidas`, por defecto todo lo que lleva IV y nada protegido), y para
-    los perdedores del 5.7 y las fuentes de presencia, `redundantes`, `fuentes` y la decisión que
-    dejó en `motivos_`."""
+    los perdedores de la redundancia entre tablas y las fuentes de presencia, `redundantes`,
+    `fuentes` y la decisión que dejó en `motivos_`."""
 
     def __init__(
         self, iv, redundantes=None, fuentes=None, motivos=None, candidatas=None, protegidas=()
@@ -832,9 +834,10 @@ def test_la_banda_lleva_los_folds_cuando_se_pasa_estabilidad(monkeypatch):
 
 
 def test_el_registro_lee_del_selector_la_decision_de_perdedores_y_fuentes(monkeypatch):
-    """Perdedores del 5.7 y fuentes condicionadas: su `queda` no sale del IV sino de lo que decidió
-    el selector en su `fit`. Las fuentes cuentan como protegidas en `columnas_protegidas()`, así que
-    la que caduca prueba además que su rama va antes que la de protegida."""
+    """Perdedores de la redundancia entre tablas y fuentes condicionadas: su `queda` no sale del IV
+    sino de lo que decidió el selector en su `fit`. Las fuentes cuentan como protegidas en
+    `columnas_protegidas()`, así que la que caduca prueba además que su rama va antes que la de
+    protegida."""
     columnas = ("P_SALE", "P_QUEDA", "F_SALE", "F_QUEDA")
     monkeypatch.setattr(mod_selection.pipeline, "columnas_declaradas", lambda: columnas)
     monkeypatch.setattr(mod_selection, "descartes_fijos", lambda: {})
@@ -851,7 +854,7 @@ def test_el_registro_lee_del_selector_la_decision_de_perdedores_y_fuentes(monkey
         redundantes={"P_SALE": ("G",), "P_QUEDA": ("G",)},
         fuentes={"F_SALE": ("X",), "F_QUEDA": ("Y",)},
         motivos={
-            "P_SALE": "redundante con G en el 5.7",
+            "P_SALE": "redundante con G en la redundancia entre tablas",
             "F_SALE": "motivo fijo; fuente de presencia sin nada que recuperar",
         },
     )
@@ -859,7 +862,7 @@ def test_el_registro_lee_del_selector_la_decision_de_perdedores_y_fuentes(monkey
     reg = seleccion_final(SimpleNamespace(named_steps={"seleccion": selector}))
 
     assert not reg.loc["P_SALE", "queda"]
-    assert reg.loc["P_SALE", "motivo"] == "redundante con G en el 5.7"
+    assert reg.loc["P_SALE", "motivo"] == "redundante con G en la redundancia entre tablas"
     assert reg.loc["P_QUEDA", "queda"]
     assert "no queda" in reg.loc["P_QUEDA", "motivo"]
     assert not reg.loc["F_SALE", "queda"]
@@ -874,7 +877,7 @@ def test_la_redundancia_aparece_solo_en_las_columnas_de_algun_par(registro_aisla
     assert reg.loc["D_CANDIDATA_NO_LLEGA", "redundancia"] is None
 
 
-# --- configurar_selector(), la configuración de producción del SelectorIV (5.8) ------------------
+# --- configurar_selector(), la configuración de producción del SelectorIV (la selección final)
 
 
 def test_configurar_selector_no_declara_nada_fuera_del_contrato_de_capa_1():
@@ -904,7 +907,8 @@ def test_configurar_selector_las_degradadas_de_receta_son_candidatas_con_presenc
 
 
 def test_configurar_selector_no_repite_building_info_count_como_candidata():
-    """El descarte del 5.6 sale de las candidatas: `BUILDING_INFO_COUNT` no se juzga dos veces."""
+    """El descarte del registro de selección sale de las candidatas: `BUILDING_INFO_COUNT` no se
+    juzga dos veces."""
     selector = mod_selection.configurar_selector()
     assert "BUILDING_INFO_COUNT" not in selector.candidatas
     assert "BUILDING_INFO_COUNT" in selector.descartes

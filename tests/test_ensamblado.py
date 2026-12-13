@@ -22,8 +22,8 @@ from src.features.cleaning import COL_MONEDA
 from src.features.params import fijar_operativo, parametro
 from src.features.split import NOMBRE_FICHERO, cargar_split
 
-# Valores cualesquiera, solo para que los ocho dejen de estar sin fijar: el 5.1 ya prueba que el
-# refijado y la persistencia dan los correctos, aquí solo hace falta que existan.
+# Valores cualesquiera, solo para que los ocho dejen de estar sin fijar: el refijado de cortes ya
+# prueba que el refijado y la persistencia dan los correctos, aquí solo hace falta que existan.
 CORTES_SINTETICOS = {
     "bureau_enddate_tramo_min_anios": 2.0,
     "bureau_enddate_tramo_max_anios": 5.0,
@@ -153,7 +153,7 @@ def test_el_fixture_ejercita_cada_rama(ensamblado):
     ), "falta el cliente sin ninguna fuente"
 
 
-# --- forma y población ---------------------------------------------------------------------
+# --- forma y población
 
 
 def test_la_forma_es_la_base_mas_las_79_de_las_auxiliares(base, ensamblado):
@@ -162,11 +162,11 @@ def test_la_forma_es_la_base_mas_las_79_de_las_auxiliares(base, ensamblado):
 
 
 def test_las_79_del_ensamblado_son_exactamente_las_del_reparto_de_buckets(base, ensamblado):
-    """El guardián del 5.3: una columna nueva de una agregación que nadie reparta se caería de
-    la matriz en silencio, porque `verificar_contrato_columnas()` la rechaza y `remainder="drop"`
-    se la lleva. Corre en CI, sin CSV, contra el fixture sintético del ensamblado; el fixture no
-    trae las columnas de `application_train`, así que aquí se cruzan solo las 79 y no el
-    contrato completo, que exige también esas."""
+    """El guardián del reparto de columnas: una columna nueva de una agregación que nadie reparta se
+    caería de la matriz en silencio, porque `verificar_contrato_columnas()` la rechaza y
+    `remainder="drop"` se la lleva. Corre en CI, sin CSV, contra el fixture sintético del
+    ensamblado; el fixture no trae las columnas de `application_train`, así que aquí se cruzan solo
+    las 79 y no el contrato completo, que exige también esas."""
     from src.features.pipeline import BANDERAS_AUX, COL_TRAYECTORIA, NUMERICAS_AUX, PRESENCIA_AUX
 
     nuevas = set(ensamblado.columns) - set(base.columns)
@@ -188,7 +188,7 @@ def test_ningun_nan_de_capa1_sale_rellenado(ensamblado):
     assert sin_historial[columnas_bureau].isna().all().all()
 
 
-# --- el orden de las uniones ------------------------------------------------------------------
+# --- el orden de las uniones
 
 
 def test_el_orden_de_las_uniones_es_bureau_bb_previous(base, bureau, bb, prev, monkeypatch):
@@ -243,7 +243,7 @@ def test_aplicarlo_dos_veces_revienta_por_columnas_solapadas(base, bureau, bb, p
         ensamblar_auxiliares(unido, bureau, bb, prev)
 
 
-# --- el patrón 12, el esquema fijo en absoluto -------------------------------------------------
+# --- el patrón 12, el esquema fijo en absoluto
 
 BANDERAS_HAS = {"HAS_BUREAU_HISTORY", "HAS_BUREAU_BALANCE", "HAS_PREV_APPLICATION"}
 CATEGORICAS = {"BB_TRAJECTORY"}
@@ -286,7 +286,7 @@ def test_sk_id_curr_da_lo_mismo_venga_como_venga_de_los_cargadores(base, bureau,
     )
 
 
-# --- la guarda de cortes sin fijar --------------------------------------------------------------
+# --- la guarda de cortes sin fijar
 
 
 def test_con_los_ocho_cortes_fijados_no_revienta(base, bureau, bb, prev):
@@ -310,7 +310,7 @@ def test_los_ocho_de_cortes_auxiliares_son_los_que_guarda_la_funcion():
     assert set(CORTES_AUXILIARES) == set(CORTES_SINTETICOS)
 
 
-# --- la puerta contra el dato real --------------------------------------------------------------
+# --- la puerta contra el dato real
 
 sin_dato_real = pytest.mark.skipif(
     not all(

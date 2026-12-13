@@ -54,14 +54,14 @@ SUFIJOS_BLOQUE_EDIFICIO = ("_AVG", "_MODE", "_MEDI")
 COLUMNAS_SOCIAL = ("OBS_30_CNT_SOCIAL_CIRCLE", "DEF_30_CNT_SOCIAL_CIRCLE")
 PREFIJO_BURO = "AMT_REQ_CREDIT_BUREAU_"
 
-# --- contrato de esquema ---------------------------------------------------------------------
+# --- contrato de esquema
 # De qué columnas sale cada feature, declarado y no derivado. Derivarlo del frame que llegue es
 # cómodo hasta que llega uno distinto: sin dos columnas del bloque edificio,
 # BUILDING_INFO_COUNT pasa de escala 0 a 15 a escala 0 a 13 con el mismo nombre, y sin las seis
 # del buró la bandera no se crea y la matriz sale con una columna menos, las dos cosas sin un
-# solo error. El modelo se entrena con una escala y en serving recibiría otra.
+# solo error. El modelo se entrena con una escala y con datos nuevos recibiría otra.
 #
-# Las piezas de este módulo siguen siendo permisivas a propósito, porque a la API puede llegar
+# Las piezas de este módulo siguen siendo permisivas a propósito, porque puede llegar
 # un frame parcial. Quien exige el contrato es la frontera que construye la matriz,
 # `preparar_application()`.
 COLUMNAS_EDIFICIO = (
@@ -197,7 +197,7 @@ def anadir_ratios(app: pd.DataFrame) -> pd.DataFrame:
 
     Solo los que no dependen de ninguna columna winsorizada. El denominador se protege del
     cero aunque hoy no haya ninguno, porque estas funciones también corren sobre
-    application_test y sobre lo que llegue a la API.
+    application_test y sobre datos nuevos.
     """
     app = app.copy()
     dias_anio = valor("dias_por_anio")

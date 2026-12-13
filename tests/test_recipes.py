@@ -191,7 +191,7 @@ def test_metodologia_y_esquema_viajan_en_el_fichero():
     assert set(DECISIONES) == set(receta["esquema"]["decision"].split(" | "))
 
 
-# --- las tres recetas reales de config/, que el pipeline de FE va a consumir ---------------
+# --- las tres recetas reales de config/, que el pipeline de FE va a consumir
 
 RECETAS = {"bureau": 30, "bureau_balance": 24, "previous_application": 28}
 RAIZ = Path(__file__).resolve().parents[1]

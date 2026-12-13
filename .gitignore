@@ -16,18 +16,12 @@ venv/
 # Se versiona solo el .gitkeep para que la estructura de carpetas viaje con el repo.
 data/raw/*
 data/processed/*
-data/external/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
-!data/external/.gitkeep
 *.csv
 *.parquet
 *.pkl
 *.joblib
-
-# mlflow
-mlruns/
-mlartifacts/
 
 # secrets
 .env

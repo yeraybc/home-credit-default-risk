@@ -1,5 +1,5 @@
-"""Tests del orquestador del bloque 5 (punto 5.9): `construir_artefactos()`, sus guardas de
-sobrescribir y de "solo train", y el ensamblado de la reconciliación contra el EDA.
+"""Tests del orquestador de la selección por IV (punto 5.9): `construir_artefactos()`, sus guardas
+de sobrescribir y de "solo train", y el ensamblado de la reconciliación contra el EDA.
 
 Las guardas y `informe_reconciliacion()` corren en CI, sobre datos sintéticos o con
 `preparar_application`/`_medir_reconciliacion` sustituidos: no hace falta ningún CSV para
@@ -28,7 +28,7 @@ from src.features.params import PARAMS
 from src.features.split import NOMBRE_FICHERO
 from src.features.transformers import _resolver_origen
 
-# --- _exigir_train, en las dos direcciones ----------------------------------------------------
+# --- _exigir_train, en las dos direcciones
 
 SPLIT_SINTETICO = pd.DataFrame(
     {"SK_ID_CURR": [1, 2, 3, 4], "split": ["train", "train", "valid", "valid"]}
@@ -49,7 +49,7 @@ def test_exigir_train_revienta_si_falta_uno_de_train():
         _exigir_train(pd.Series([1]), SPLIT_SINTETICO)
 
 
-# --- la guarda de sobrescribir, en las dos direcciones y antes de tocar ningún dato ------------
+# --- la guarda de sobrescribir, en las dos direcciones y antes de tocar ningún dato
 
 
 class _LlegoACargarDatosError(AssertionError):
@@ -90,7 +90,7 @@ def test_sin_nada_persistido_tambien_deja_pasar(tmp_path, sin_carga_de_datos):
         construir_artefactos(destino_datos=tmp_path / "datos", destino_modelos=tmp_path / "modelos")
 
 
-# --- construir_artefactos() llama a _exigir_train(), sintético y sin CSV -------------------------
+# --- construir_artefactos() llama a _exigir_train(), sintético y sin CSV
 
 
 def test_construir_artefactos_revienta_si_un_cliente_de_valid_se_cuela_en_train(
@@ -131,7 +131,7 @@ def test_construir_artefactos_revienta_si_un_cliente_de_valid_se_cuela_en_train(
         )
 
 
-# --- informe_reconciliacion ensambla ANCLAJES contra lo medido, sin construir un Pipeline ------
+# --- informe_reconciliacion ensambla ANCLAJES contra lo medido, sin construir un Pipeline
 
 
 def test_informe_reconciliacion_marca_cuadra_falso_cuando_una_medida_no_coincide(monkeypatch):
@@ -164,7 +164,7 @@ def test_informe_reconciliacion_revienta_si_falta_una_medida(monkeypatch):
         informe_reconciliacion(None, None, None, None)
 
 
-# --- la puerta contra el dato real, el orquestador entero ---------------------------------------
+# --- la puerta contra el dato real, el orquestador entero
 
 sin_dato_real = pytest.mark.skipif(
     not (ruta("raw_data") / TABLE_FILES["application_train"]).exists()
@@ -251,8 +251,9 @@ def test_el_registro_de_seleccion_reproduce_exactamente_la_matriz_final(artefact
 @sin_dato_real
 def test_el_registro_persistido_lleva_los_folds_de_la_banda(artefactos_reales):
     """Sin este assert, `construir_artefactos()` podía persistir `seleccion.csv` sin pasarle la
-    estabilidad de `estabilidad_banda()` (mutación B2 de la auditoría del bloque 5) y ningún test
-    lo habría visto: el registro seguía teniendo 180 filas y reproduciendo la matriz igual."""
+    estabilidad de `estabilidad_banda()` (mutación B2 de la auditoría de la selección por IV) y
+    ningún test lo habría visto: el registro seguía teniendo 180 filas y reproduciendo la matriz
+    igual."""
     rutas, _ = artefactos_reales
     registro = pd.read_csv(rutas["seleccion"], index_col=0)
 
@@ -265,8 +266,8 @@ def test_el_registro_persistido_lleva_los_folds_de_la_banda(artefactos_reales):
 
 # El script que un proceso nuevo correría para servir a un cliente: nada de lo que ya está en
 # memoria del fixture, solo lo persistido (`cortes.json` y el joblib) más los CSV de siempre. Es
-# el camino de la API y no una reimplementación: usa `ensamblar_auxiliares()` y `cargar_cortes()`
-# tal cual, con el pipeline ya ajustado.
+# el camino de datos nuevos y no una reimplementación: usa `ensamblar_auxiliares()` y
+# `cargar_cortes()` tal cual, con el pipeline ya ajustado.
 _SCRIPT_PROCESO_NUEVO = textwrap.dedent(
     """
     import sys

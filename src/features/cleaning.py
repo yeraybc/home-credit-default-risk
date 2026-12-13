@@ -22,8 +22,9 @@ Dos fronteras que este módulo mantiene, y las dos son de fuga:
    es la que tiene el split. Si se eliminaran aquí, la columna ya no existiría cuando llegue
    el momento de juzgarla con la evidencia buena.
 2. **Eliminar filas es de entrenamiento, nunca de inferencia.** Vive en
-   `limpiar_application_entrenamiento()` y exige TARGET. En serving ningún cliente puede
-   desaparecer: `application_test` trae 24 nulos de `AMT_ANNUITY` y la API recibirá los suyos.
+   `limpiar_application_entrenamiento()` y exige TARGET. Con datos nuevos ningún cliente puede
+   desaparecer: `application_test` trae 24 nulos de `AMT_ANNUITY` y los datos nuevos traerán los
+   suyos.
 
 Las decisiones son las del EDA y no se reabren aquí; lo que sí se declara es el motivo de
 cada una, para que el informe pueda explicar el recuento línea a línea.
@@ -57,7 +58,7 @@ VALOR_CATEGORIA_FUERA = {"CODE_GENDER": "XNA", "NAME_FAMILY_STATUS": "Unknown"}
 
 # - columnas -
 # Firmes: el motivo es estructural y no depende del TARGET, así que aguanta igual sobre train,
-# sobre validación y sobre lo que llegue a la API. Se ejecutan aquí.
+# sobre validación y sobre datos nuevos. Se ejecutan aquí.
 COLUMNAS_FIRMES = {
     "FLAG_MOBIL": "varianza nula: un único registro a 0 en 307.511",
     "FLAG_EMP_PHONE": (
@@ -213,7 +214,8 @@ def aplicar_caps_de_dominio(app: pd.DataFrame) -> pd.DataFrame:
 # - bureau -
 # **Toda cifra de esta sección es de `bureau` completo, 1.716.428 filas y 305.811 clientes**, que
 # es sobre lo que corre la limpieza: es capa 1 y el mismo frame lo recorren entrenamiento,
-# validación, `application_test` y la API, así que acotarla a train dejaría a los demás con los
+# validación, `application_test` y los datos nuevos, así que acotarla a train dejaría a los demás
+# con los
 # 60M dentro. El EDA publicó las suyas sobre `bureau_t`, que es el cruce con `application_train`
 # y son 1.465.325 filas, así que **no coinciden y las dos están bien**: 1.408 filas en moneda
 # extranjera aquí y 1.231 allí, 1.110 clientes y 968, 27.644 con deuda mayor que crédito y
@@ -271,8 +273,8 @@ def marcar_moneda_extranjera(bureau: pd.DataFrame) -> pd.DataFrame:
 
     Una moneda **no informada** cae del lado extranjero y pierde sus importes, que es la lectura
     prudente: sin saber la unidad no se puede sumar. Hoy no se dispara, porque `bureau.csv` no
-    trae ni un nulo en la columna, pero la API sí puede mandarlos y conviene que la disposición
-    esté escrita y no sea un efecto de que `ne()` diga verdad sobre un NaN.
+    trae ni un nulo en la columna, pero en datos nuevos sí pueden venir y conviene que la
+    disposición esté escrita y no sea un efecto de que `ne()` diga verdad sobre un NaN.
 
     La bandera se recalcula en cada pasada y no se acumula con un o lógico, al revés que la del
     centinela: aquí el dato que la define es la moneda, que no se toca, así que la segunda
@@ -434,8 +436,8 @@ def limpiar_bureau(bureau: pd.DataFrame) -> pd.DataFrame:
     """Validez de dominio de bureau, a nivel fila y antes de cualquier agregación.
 
     Ninguna fila se borra: bureau no tiene TARGET propio y el mismo frame lo recorren
-    entrenamiento, `application_test` y la API. Capar la deuda después de sumarla no arregla la
-    suma, y por eso todo esto va aquí y no en `agregar_bureau()`.
+    entrenamiento, `application_test` y los datos nuevos. Capar la deuda después de sumarla no
+    arregla la suma, y por eso todo esto va aquí y no en `agregar_bureau()`.
 
     El orden importa en dos sitios. La foto va **la primera**, porque las tres reglas siguientes
     anulan importes y la presencia y el signo que las features leen se perderían. Y la
@@ -476,7 +478,7 @@ STATUS_DPD: dict[str, float] = {
 
 # Categórica con los ocho códigos **siempre** y en este orden, estén o no en el lote. Un
 # `astype("category")` a secas deduce los niveles del frame que tenga delante, así que el cliente
-# suelto de la API saldría con un dtype distinto del de la tabla entera: es el patrón 12, el
+# suelto de datos nuevos saldría con un dtype distinto del de la tabla entera: es el patrón 12, el
 # esquema que depende del lote.
 DTYPE_STATUS = pd.CategoricalDtype(categories=list(STATUS_DPD))
 
@@ -500,7 +502,7 @@ def _normalizar_status(status: pd.Series) -> pd.Series:
 
     `load_table` deja `STATUS` en `category`, y un `.str.strip().str.upper()` encima la
     devuelve a `object` reconstruyendo una cadena por fila. Renombrar las categorías toca ocho
-    valores. El camino de `object` queda para el frame que llega sin tipos, como el de la API.
+    valores. El camino de `object` queda para el frame que llega sin tipos.
     """
     if isinstance(status.dtype, pd.CategoricalDtype):
         nuevas = {c: str(c).strip().upper() for c in status.cat.categories}
@@ -612,7 +614,7 @@ FECHAS_PREVIOUS: tuple[str, ...] = (
     "DAYS_TERMINATION",
 )
 # La entrada en importe y en tasa: hoy sus negativos son las mismas dos filas, pero cada una se
-# corrige por su cuenta porque la API puede mandar una sin la otra.
+# corrige por su cuenta porque en datos nuevos puede venir una sin la otra.
 ENTRADAS_PREVIOUS: tuple[str, ...] = ("AMT_DOWN_PAYMENT", "RATE_DOWN_PAYMENT")
 # Sin normalizar a propósito: la tabla no trae ni una variante por espacios o caso, así que un
 # estado mal escrito es un dato que el pipeline no sabe leer.
@@ -624,7 +626,8 @@ def limpiar_previous(prev: pd.DataFrame) -> pd.DataFrame:
 
     Tres reglas y es el caso opuesto al buró: ningún importe se acerca a lo implausible, así que
     no hay caps. **El centinela 365243 pasa a NaN** en las fechas del ciclo de vida, 1.506.087
-    celdas repartidas en cinco de las seis; sin esto el 4.5 contaría 365243 como fecha por vencer.
+    celdas repartidas en cinco de las seis; sin esto el ciclo de vida contaría 365243 como fecha por
+    vencer.
     **Las dos entradas negativas** (-0,90 y -0,45, redondeo sobre un importe que no puede serlo)
     pasan a 0. Y **un `NAME_CONTRACT_STATUS` fuera de sus cuatro estados revienta**, NaN
     incluido, en vez de caer en silencio, que es el fallo abierto de `CREDIT_ACTIVE` en bureau.
@@ -662,7 +665,7 @@ def limpiar_previous(prev: pd.DataFrame) -> pd.DataFrame:
 def limpiar_application(app: pd.DataFrame) -> pd.DataFrame:
     """Limpieza válida en cualquier ruta: no elimina ni una fila.
 
-    Es la que vale para `application_test` y para la API, donde un cliente no puede
+    Es la que vale para `application_test` y para datos nuevos, donde un cliente no puede
     desaparecer. Conserva el índice de quien llama, para que la predicción se pueda alinear
     de vuelta con la petición.
     """

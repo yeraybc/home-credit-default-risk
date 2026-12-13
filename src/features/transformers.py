@@ -91,7 +91,7 @@ def _exigir_ajustadas(X: pd.DataFrame, columnas: Iterable[str]) -> None:
     Lo comparten los cuatro transformers del módulo. Tres le pasan la lista que guardaron tal
     cual; `RatiosPosteriores` le pasa los numeradores y denominadores de las derivadas que
     anotó, que es su equivalente. El mensaje va en un solo sitio porque es el que lee quien se
-    lo encuentre en la API, y tenerlo escrito cuatro veces era arreglarlo en uno y dejarlo
+    lo encuentre en datos nuevos, y tenerlo escrito cuatro veces era arreglarlo en uno y dejarlo
     viejo en tres.
     """
     faltan = [c for c in columnas if c not in X.columns]
@@ -120,7 +120,7 @@ class Winsorizador(OneToOneFeatureMixin, BaseEstimator, TransformerMixin):
     def fit(self, X: pd.DataFrame, y: pd.Series | None = None) -> Winsorizador:
         """Reestima el límite de cada columna. Se llama sobre `solo_train()`, nunca sobre todo.
 
-        Es permisivo con las columnas que no lleguen, igual que la capa 1: a la API puede
+        Es permisivo con las columnas que no lleguen, igual que la capa 1: puede
         llegar un frame parcial. Quien exige el contrato es la frontera que arma la matriz.
         `quantile` ignora los NaN por su cuenta, y eso es lo que hace que `OWN_CAR_AGE` se
         ajuste sobre los clientes con coche sin escribir ningún filtro.
@@ -147,7 +147,7 @@ class Winsorizador(OneToOneFeatureMixin, BaseEstimator, TransformerMixin):
         """Aplica los límites ajustados. Estricto donde el `fit` es permisivo.
 
         Si falta una columna que sí estaba al ajustar, revienta en vez de saltársela: el
-        modelo se habría entrenado con esa columna capada y en serving recibiría otra cosa.
+        modelo se habría entrenado con esa columna capada y con datos nuevos recibiría otra cosa.
         """
         check_is_fitted(self)
         _exigir_ajustadas(X, self.limites_)
@@ -168,7 +168,7 @@ class RatiosPosteriores(BaseEstimator, TransformerMixin):
     def fit(self, X: pd.DataFrame, y: pd.Series | None = None) -> RatiosPosteriores:
         """Anota qué ratios puede construir con las columnas que trae el frame.
 
-        Permisivo igual que la capa 1, porque a la API puede llegar un frame parcial, y por eso
+        Permisivo igual que la capa 1, porque puede llegar un frame parcial, y por eso
         se anota: sin esto, `get_feature_names_out` prometería columnas que `transform` no va a
         crear en cuanto le llegue un frame más pobre que el del ajuste.
         """
@@ -185,7 +185,7 @@ class RatiosPosteriores(BaseEstimator, TransformerMixin):
         """Numerador entre denominador, con el cero del divisor a NaN y no a infinito.
 
         Hoy `AMT_INCOME_TOTAL` y `CNT_FAM_MEMBERS` no tienen ni un cero ni un nulo en la tabla,
-        pero esto corre también sobre application_test y sobre lo que llegue a la API. La
+        pero esto corre también sobre application_test y sobre datos nuevos. La
         winsorización solo capa por arriba, así que tampoco puede fabricar un cero nuevo.
         """
         check_is_fitted(self)
@@ -227,10 +227,10 @@ class AgrupadorDeRaras(OneToOneFeatureMixin, BaseEstimator, TransformerMixin):
     grupos por un hueco de 3,00pp entre `Municipal apartment` (8,631%) y `With parents`
     (11,634%). O sea que en esa el argumento genérico no vale, y lo que la deja sin agrupar es
     que la puerta de aquí es de rareza y ninguno de sus seis niveles baja del mínimo. Quien
-    decida si le conviene agruparse es el IV del bloque 5, con la medida delante.
+    decida si le conviene agruparse es el IV, con la medida delante.
 
     El residual se llama `Other` en todas, y quien las separa es el `OneHotEncoder`, que prefija
-    cada columna de salida con la suya: `NAME_INCOME_TYPE_Other`. Así el IV del bloque 5 puede
+    cada columna de salida con la suya: `NAME_INCOME_TYPE_Other`. Así el IV puede
     juzgar cada residual por separado sin que el nombre del nivel repita el de la columna. Aquí
     no se decide nada más, igual que con las cuatro categóricas del bloque edificio.
 
@@ -244,10 +244,10 @@ class AgrupadorDeRaras(OneToOneFeatureMixin, BaseEstimator, TransformerMixin):
     sale el del residual, o sea la columna complementaria. Misma información y nivel de
     referencia opuesto, que a un modelo lineal le cambia el signo del coeficiente y nada más. Lo
     que sostiene tenerlo propio es lo otro: la columna sale como `NAME_INCOME_TYPE_Other` y no
-    como `NAME_INCOME_TYPE_infrequent_sklearn`, que es el nombre que van a leer el scorecard y
-    SHAP de la Fase 5; `informe_agrupamiento()` da el `n` de cada categoría absorbida, que
-    `infrequent_categories_` no da y que el bloque 5 necesita para juzgar el residual; y el `fit`
-    revienta si una categoría real se llama como el residual. Si algún día el scorecard renombra
+    como `NAME_INCOME_TYPE_infrequent_sklearn`, que es el nombre que lee quien interpreta la matriz;
+    `informe_agrupamiento()` da el `n` de cada categoría absorbida, que
+    `infrequent_categories_` no da y que la selección por IV necesita para juzgar el residual; y el
+    `fit` revienta si una categoría real se llama como el residual. Si algún día la matriz renombra
     columnas por su cuenta, el primer argumento desaparece y esto sobra.
 
     **Es capa 2a y no 2b:** el `fit` no mira el TARGET. El parámetro que estima es un recuento
@@ -263,7 +263,7 @@ class AgrupadorDeRaras(OneToOneFeatureMixin, BaseEstimator, TransformerMixin):
     def fit(self, X: pd.DataFrame, y: pd.Series | None = None) -> AgrupadorDeRaras:
         """Anota qué categorías de cada columna no llegan al mínimo. Se llama sobre `solo_train()`.
 
-        Permisivo con la columna que no llegue, igual que la capa 1: a la API puede llegar un
+        Permisivo con la columna que no llegue, igual que la capa 1: puede llegar un
         frame parcial. `y` se acepta y se ignora, que es lo que pide el contrato del `Pipeline`.
         """
         minimo = valor("n_min_categoria")
@@ -311,8 +311,8 @@ class AgrupadorDeRaras(OneToOneFeatureMixin, BaseEstimator, TransformerMixin):
 def informe_agrupamiento(agrupador: AgrupadorDeRaras) -> pd.DataFrame:
     """Puerta del punto: qué categoría se absorbió en qué residual y con cuántas observaciones.
 
-    El `n` va en el informe porque es lo que el bloque 5 necesita para saber de qué está hecho
-    cada residual sin recalcularlo.
+    El `n` va en el informe porque es lo que la selección por IV necesita para saber de qué está
+    hecho cada residual sin recalcularlo.
     """
     check_is_fitted(agrupador)
     informe = agrupador.detalle_.copy()
@@ -325,13 +325,13 @@ class WoEEncoder(BaseEstimator, TransformerMixin):
 
     Es la codificación de las categóricas de cardinalidad alta, donde el OHE saca una columna por
     nivel y el ordinal no tiene orden que respetar. Va por nivel y sin binning: el binning es de
-    continuas y vive en `iv.py`, que es del bloque 5.
+    continuas y vive en `iv.py`, que es de la selección por IV.
 
     **Signo:** positivo significa que el nivel falla más que la media, o sea `log` de la razón
     entre la proporción de malos y la de buenos. Es la dirección que declara el glosario del
     proyecto ("log-odds de default") y la que comparten todos los efectos del EDA, donde el signo
-    positivo es siempre más riesgo. La convención clásica de scorecard es la inversa, así que
-    quien venga de ahí tiene que leer esto una vez: invertirla es cambiarle el signo al `log`.
+    positivo es siempre más riesgo. La convención clásica en riesgo de crédito es la inversa, así
+    que quien venga de ahí tiene que leer esto una vez: invertirla es cambiarle el signo al `log`.
 
     **Es capa 2b:** el TARGET entra en el cálculo, así que ajustar fuera de train sería fuga de
     etiqueta y no solo de segundo orden.
@@ -367,7 +367,7 @@ class WoEEncoder(BaseEstimator, TransformerMixin):
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
         """Aplica las tablas ajustadas. Estricto donde el `fit` es permisivo.
 
-        El nivel que no se vio al ajustar sale a 0, que es el WoE neutro: la API va a recibir
+        El nivel que no se vio al ajustar sale a 0, que es el WoE neutro: pueden llegar
         organizaciones nuevas y no puede reventar ni inventarles un riesgo.
         """
         check_is_fitted(self)
@@ -432,7 +432,7 @@ def registrar_limites(winsorizador: Winsorizador, sobrescribir: bool = False) ->
     """Deja en `params.py` lo reestimado, y devuelve el informe de la puerta.
 
     Va aquí y no dentro del `fit` a propósito. `fijar_operativo()` escribe en un diccionario a
-    nivel de módulo, así que dentro del `fit` cada fold del CV del modelado lo reescribiría y
+    nivel de módulo, así que dentro del `fit` cada fold de la validación cruzada lo reescribiría y
     ganaría el último, que es un estado global a merced de en qué orden corran los ajustes.
     Fuera, el `fit` es puro y el registro lo escribe una sola vez quien ajusta en serio.
 
@@ -451,7 +451,7 @@ def registrar_limites(winsorizador: Winsorizador, sobrescribir: bool = False) ->
     return informe
 
 
-# --- SelectorIV, capa 2b, bloque 5 -----------------------------------------------------------
+# --- SelectorIV, capa 2b
 
 
 def _resolver_origen(origen: str, columnas: Iterable[str]) -> tuple[str, ...] | None:
@@ -492,11 +492,12 @@ class SelectorIV(BaseEstimator, TransformerMixin):
       puede separar el TARGET sin decir nada de sí misma, solo por reproducir la partición de la
       presencia.
     - `descartes`: origen -> motivo. Sale siempre, sin mirar el IV: son decisiones ya congeladas
-      de las recetas y del 5.6 (`descartes_fijos()` en `selection.py`). La excepción es una
-      fuente de `fuentes`, que se queda mientras le quede algo que recuperar.
+      de las recetas y del registro de selección (`descartes_fijos()` en `selection.py`). La
+      excepción es una fuente de `fuentes`, que se queda mientras le quede algo que recuperar.
     - `protegidas`: se quedan pase lo que pase. Se les mide el IV igual, para el registro, pero
       no decide nada.
-    - `redundantes`: perdedor -> ganadoras de su par del 5.7. Cada perdedor es además candidata, y
+    - `redundantes`: perdedor -> ganadoras de su par de la redundancia entre tablas. Cada perdedor
+    es además candidata, y
       se decide después de las otras tres listas: sale por redundante si alguna ganadora sigue en la
       matriz, y si no queda ninguna se juzga por su IV como cualquier candidata. La ganadora
       puede salir por el IV del propio fold, así que esto no se puede resolver antes del `fit`.
@@ -634,10 +635,11 @@ class SelectorIV(BaseEstimator, TransformerMixin):
             siguen = [g for g in ganadoras_del_par if g not in salen]
             iv = self.iv_[perdedor]
             if siguen:
-                self.motivos_[perdedor] = f"redundante con {' y '.join(siguen)} en el 5.7"
+                self.motivos_[perdedor] = f"redundante con {' y '.join(siguen)} entre tablas"
             elif iv < min_iv:
                 self.motivos_[perdedor] = (
-                    f"IV {_coma(iv)} por debajo de min_iv ({_coma(min_iv)}); su ganadora del 5.7 "
+                    f"IV {_coma(iv)} por debajo de min_iv ({_coma(min_iv)}); su ganadora de la "
+                    f"redundancia entre tablas "
                     f"({' y '.join(ganadoras_del_par)}) tampoco queda"
                 )
             else:

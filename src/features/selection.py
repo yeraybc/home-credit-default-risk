@@ -89,7 +89,7 @@ def recomendar_codificacion(df: pd.DataFrame) -> pd.DataFrame:
             "'Office apartment' se mantienen separadas, luego aplicar OHE. El pipeline no fusiona: "
             "aquí un criterio de tasas sí separaría en dos grupos (hay 3,00pp entre 'Municipal "
             "apartment' y 'With parents' sobre train), pero la puerta del pipeline es de rareza y "
-            "ninguno de los seis baja del mínimo. Lo decide el IV del bloque 5.",
+            "ninguno de los seis baja del mínimo. Lo decide el IV.",
         ),
         "WEEKDAY_APPR_PROCESS_START": (
             "Binary (0/1)",
@@ -98,7 +98,8 @@ def recomendar_codificacion(df: pd.DataFrame) -> pd.DataFrame:
         "ORGANIZATION_TYPE": (
             "Weight of Evidence (WoE)",
             "Alta cardinalidad (58 categorías). Agrupar por sectores o tasa de default similar "
-            "(no por frecuencia) en entrenamiento, luego aplicar WoE en Fase 3. El pipeline "
+            "(no por frecuencia) en entrenamiento, luego aplicar WoE en el feature engineering. "
+            "El pipeline "
             "aplica el WoE nivel a nivel, sin agrupar: quien absorbe el nivel con poca evidencia "
             "propia es el suavizado del prior, que lo acerca al comportamiento medio.",
         ),
@@ -168,22 +169,23 @@ def recomendar_codificacion(df: pd.DataFrame) -> pd.DataFrame:
         "LIVE_CITY_NOT_WORK_CITY": (
             "Pendiente de IV / Candidata a eliminar",
             "r = +0,0325, por debajo de REG_CITY_NOT_WORK_CITY (+0,0510) y redundante con ella "
-            "(r = 0,83). La decisión final se toma con el IV en Fase 3.",
+            "(r = 0,83). La decisión final se toma con el IV en el feature engineering.",
         ),
         "REG_REGION_NOT_WORK_REGION": (
             "Pendiente de IV / Candidata a eliminar",
             "r = +0,0069 con TARGET. Las tres variantes de región quedan un orden de magnitud "
             "por debajo de las de ciudad y correlacionan 0,86 entre sí. Se decide con el IV en "
-            "Fase 3.",
+            "el feature engineering.",
         ),
         "REG_REGION_NOT_LIVE_REGION": (
             "Pendiente de IV / Candidata a eliminar",
-            "r = +0,0056 con TARGET, señal despreciable. Se decide con el IV en Fase 3.",
+            "r = +0,0056 con TARGET, señal despreciable. Se decide con el IV en el feature "
+            "engineering.",
         ),
         "LIVE_REGION_NOT_WORK_REGION": (
             "Pendiente de IV / Candidata a eliminar",
             "r = +0,0028 con TARGET, la más débil del bloque, y redundante con "
-            "REG_REGION_NOT_WORK_REGION (r = 0,86). Se decide con el IV en Fase 3.",
+            "REG_REGION_NOT_WORK_REGION (r = 0,86). Se decide con el IV en el feature engineering.",
         ),
         "FLAG_DOCUMENT_3": (
             "Conservar como binaria",
@@ -197,7 +199,7 @@ def recomendar_codificacion(df: pd.DataFrame) -> pd.DataFrame:
         ),
         # Las tres del bloque de contacto que caían en la rama por defecto y salían con el
         # detalle genérico, sin decisión propia. Ninguna se decide aquí: las tres son binarias
-        # ya codificadas y van al passthrough, y quien las juzgue es el IV del bloque 5. Lo que
+        # ya codificadas y van al passthrough, y quien las juzgue es el IV. Lo que
         # faltaba era su motivo, que es lo que la rama por defecto no puede dar.
         "FLAG_PHONE": (
             "Conservar como binaria",
@@ -244,11 +246,12 @@ def recomendar_codificacion(df: pd.DataFrame) -> pd.DataFrame:
             strategy, detail = (
                 "Filtrar con VarianceThreshold",
                 "Baja varianza (medias de 0,000007 a 0,015) y correlación insignificante con "
-                "TARGET. El conjunto exacto lo fija el VarianceThreshold en Fase 3 sobre el "
+                "TARGET. El conjunto exacto lo fija el VarianceThreshold en el feature "
+                "engineering sobre el "
                 "split de entrenamiento. El pipeline no exceptúa a FLAG_DOCUMENT_3 ni a "
                 "FLAG_DOCUMENT_6 del filtro: con el suelo a cero solo caen las constantes y "
                 "ninguna de las dos puede serlo, así que no hay nada de lo que salvarlas. Quien "
-                "las protege de verdad es el control por IV del bloque 5.",
+                "las protege de verdad es el control por IV.",
             )
         elif col in binary_num_cols and col not in especificas:
             strategy, detail = "Conservar como binaria", "Ya es una variable numérica binaria 0/1."
@@ -281,7 +284,7 @@ def recomendar_codificacion(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(recoms)
 
 
-# --- el registro de selección del 5.6, que el 5.8 consume ---------------------------------------
+# --- el registro de selección del 5.6, que la selección final consume
 
 
 @dataclass(frozen=True)
@@ -298,12 +301,13 @@ class DecisionIV:
 
     def __post_init__(self) -> None:
         if not self.decision.strip() or not self.criterio.strip() or not self.motivo.strip():
-            raise ValueError("una decisión del 5.6 declara decision, criterio y motivo")
+            raise ValueError("una decisión del registro de selección declara decision, criterio "
+                             "y motivo")
 
 
-# Las cinco decisiones que el EDA dejó pendientes de IV, cerradas en el 5.6 sobre los 245.993
-# clientes de train. `BUREAU_HAS_CURRENT_OVERDUE` es la única que ya estaba en CANDIDATAS_IV;
-# las otras cuatro no compiten contra min_iv, así que no van ahí.
+# Las cinco decisiones que el EDA dejó pendientes de IV, cerradas en el registro de selección sobre
+# los 245.993 clientes de train. `BUREAU_HAS_CURRENT_OVERDUE` es la única que ya estaba en
+# CANDIDATAS_IV; las otras cuatro no compiten contra min_iv, así que no van ahí.
 DECISIONES_IV: dict[str, DecisionIV] = {
     "BUREAU_HAS_CURRENT_OVERDUE": DecisionIV(
         "conservar",
@@ -332,10 +336,11 @@ DECISIONES_IV: dict[str, DecisionIV] = {
         "frente a 0,0082 de solo vivas), al revés de lo medido sobre la tabla cruda sin split "
         "(0,0842 frente a 0,0856); no se construye columna y sigue PREV_FUTURE_DUE_MAX",
     ),
-    # el incremental sobre EXT_SOURCE_3 (pendiente del 4.10 y del 2.3 cerrado en el 2.3): 13
-    # columnas de bureau y bureau_balance con |Pearson| >= solape_ext3_min (0,20) sobre train,
-    # cinco pasan min_iv (0,02) dentro de con historial y ocho no; degradada y no descartar,
-    # porque el 5.8 da el corte final con la redundancia y la banda de revisión delante
+    # el incremental sobre EXT_SOURCE_3 (pendiente de la recencia relativa y del refijado de bureau
+    # cerrado en el refijado de bureau): 13 columnas de bureau y bureau_balance con |Pearson| >=
+    # solape_ext3_min (0,20) sobre train, cinco pasan min_iv (0,02) dentro de con historial y ocho
+    # no; degradada y no descartar, porque la selección final da el corte final con la redundancia y
+    # la banda de revisión delante
     "BUREAU_CREDITS_PER_YEAR": DecisionIV(
         "conservar", "IV incremental sobre EXT_SOURCE_3 >= 0,02", "r=-0,4214, incremental 0,0240"
     ),
@@ -378,7 +383,7 @@ DECISIONES_IV: dict[str, DecisionIV] = {
 }
 
 
-# --- la redundancia entre tablas del 5.7 ---------------------------------------------------------
+# --- la redundancia entre tablas de la redundancia entre tablas
 
 TABLA_PRINCIPAL = "application_train"
 
@@ -412,12 +417,13 @@ def tabla_de(columna: str, nombres: dict[str, set[str]] | None = None) -> str:
 
 
 def columnas_protegidas() -> frozenset[str]:
-    """Las que no pasan por el umbral del 5.8, adelantadas aquí porque el empate del 5.7 las mira:
-    las `control: true` de las recetas, las tres `HAS_*` (`pipeline.PRESENCIA_AUX`), los dos
-    documentos protegidos del filtro de varianza (`pipeline.COLUMNAS_PROTEGIDAS_DE_VARIANZA`) y
-    las banderas raras. `PREV_ACTIVIDAD_12M_COLA` también lo estuvo, como término de
-    `PREV_RELACION_CORTA_ACTIVA` (4.7), hasta que el propio `SelectorIV` sacó esa interacción por
-    IV: desde la auditoría del bloque 5 es candidata (`TERMINO_SIN_INTERACCION`).
+    """Las que no pasan por el umbral del 5.8, adelantadas aquí porque el empate de la redundancia
+    entre tablas las mira: las `control: true` de las recetas, las tres `HAS_*`
+    (`pipeline.PRESENCIA_AUX`), los dos documentos protegidos del filtro de varianza
+    (`pipeline.COLUMNAS_PROTEGIDAS_DE_VARIANZA`) y las banderas raras. `PREV_ACTIVIDAD_12M_COLA`
+    también lo estuvo, como término de `PREV_RELACION_CORTA_ACTIVA` (el ajuste de colas de previas),
+    hasta que el propio `SelectorIV` sacó esa interacción por IV: desde la auditoría de la selección
+    por IV es candidata (`TERMINO_SIN_INTERACCION`).
 
     Las dos listas de `pipeline.py` se importan y no se copian, que copiarlas es la misma trampa
     de las dos fuentes de verdad que ya ha mordido tres veces en este proyecto: un tercer
@@ -425,9 +431,10 @@ def columnas_protegidas() -> frozenset[str]:
 
     Desde el 5.8, además, toda fuente de presencia (`fuentes_de_presencia()`) mientras le quede
     alguna columna recuperada fuera de los descartes: sin ella, la mediana deja de distinguir
-    "vale la mediana" de "no se sabe". Es lo que reabrió dos pares del 5.7. Esa protección es
-    condicional (`protecciones_de_presencia()`): aquí cuenta como protegida, que es lo que mira el
-    empate del 5.7, y el `SelectorIV` la retira en el fold donde todo lo que recupera sale.
+    "vale la mediana" de "no se sabe". Es lo que reabrió dos pares de la redundancia entre tablas.
+    Esa protección es condicional (`protecciones_de_presencia()`): aquí cuenta como protegida, que
+    es lo que mira el empate del 5.7, y el `SelectorIV` la retira en el fold donde todo lo que
+    recupera sale.
     """
     return frozenset(_protegidas_fijas() | set(protecciones_de_presencia()))
 
@@ -472,16 +479,19 @@ def _descartadas() -> set[str]:
     return de_receta | {c for c, d in DECISIONES_IV.items() if d.decision == "descartar"}
 
 
-# Los dos de dentro de bureau que el 2.3 le dejó al bloque 5. El plan citaba el primero como
-# BUREAU_COUNT_COLA frente a BUREAU_ACTIVE_COUNT (0,692), pero ese par da 0,3167 sobre train: el
+# Los dos de dentro de bureau que el refijado de bureau le dejó a la selección por IV. El plan
+# citaba el primero como BUREAU_COUNT_COLA frente a BUREAU_ACTIVE_COUNT (0,692), pero ese par da
+# 0,3167 sobre train: el
 # 0,6919 es el conteo del que se corta la cola. El segundo cruza con ACTIVE_COUNT > 0 (0,7106) y no
 # con el conteo (0,4355), y se mide contra el conteo porque su tramo 0 es el sin ningún activo.
 PARES_DECLARADOS: dict[tuple[str, str], str] = {
     ("BUREAU_ACTIVE_COUNT", "BUREAU_LOAN_COUNT"): (
-        "la cola del conteo sale de BUREAU_LOAN_COUNT, que correlaciona 0,692 con el activo (2.3)"
+        "la cola del conteo sale de BUREAU_LOAN_COUNT, que correlaciona 0,692 con el activo (el "
+        "refijado de bureau)"
     ),
     ("BUREAU_ACTIVE_COUNT", "BUREAU_DAYS_CREDIT_UPDATE_FLAG"): (
-        "la señal de la bandera vive en los clientes con algún crédito activo (2.3)"
+        "la señal de la bandera vive en los clientes con algún crédito activo (el refijado de "
+        "bureau)"
     ),
 }
 
@@ -494,13 +504,14 @@ def pares_redundantes(train: pd.DataFrame, columnas: list[str] | None = None) ->
     """Los pares de columnas de tablas distintas que cruzan el umbral de redundancia o caen en la
     banda de revisión, más los `PARES_DECLARADOS`. No mira el TARGET.
 
-    Entran las numéricas vivas: fuera lo que su receta o el 5.6 ya descartan, porque su salida no
-    depende de este informe (si el 5.8 recupera alguna, se vuelve a pasar con `columnas`). Las
-    categóricas se saltan: `BB_TRAJECTORY`, la única de una auxiliar, se queda en 0,365 de V de
-    Cramér contra las 55 banderas vivas de otras tablas (auditoría del 5.7), y en 0,1548 contra
-    las magnitudes con el mismo binning de `tramos()` que usa el IV; una V de Cramér directa
-    contra una magnitud sin binar es engañosa (sale por encima de 0,9 contra `EXT_SOURCE_1`), que
-    es el motivo de no comparar la categórica contra la magnitud en bruto.
+    Entran las numéricas vivas: fuera lo que su receta o el registro de selección ya descartan,
+    porque su salida no depende de este informe (si la selección final recupera alguna, se vuelve a
+    pasar con `columnas`). Las categóricas se saltan: `BB_TRAJECTORY`, la única de una auxiliar, se
+    queda en 0,365 de V de Cramér contra las 55 banderas vivas de otras tablas (auditoría de la
+    redundancia entre tablas), y en 0,1548 contra las magnitudes con el mismo binning de `tramos()`
+    que usa el IV; una V de Cramér directa contra una magnitud sin binar es engañosa (sale por
+    encima de 0,9 contra `EXT_SOURCE_1`), que es el motivo de no comparar la categórica contra la
+    magnitud en bruto.
 
     El Pearson va sobre los clientes con las dos columnas, y el umbral según el tipo:
 
@@ -509,7 +520,7 @@ def pares_redundantes(train: pd.DataFrame, columnas: list[str] | None = None) ->
     - dos banderas: por encima de `redundancia_cramer`, porque en una 2x2 el |r| es la V;
     - bandera y magnitud sin negativos, además: la bandera contra `magnitud > 0` por encima de
       `redundancia_cramer`, que es la redundancia del evento y no de la escala
-      (`metodologia-estadistica` 8.4).
+      criterio estadístico del EDA.
 
     Cada par sale con sus dos nombres en orden alfabético, que es la clave del registro.
     """
@@ -654,14 +665,15 @@ class DecisionRedundancia:
             raise ValueError("una decisión de redundancia declara queda y motivo")
 
 
-# Los 15 pares del 5.7 sobre los 245.993 de train: los 13 que cruzan el umbral o la banda entre
-# tablas más los 2 declarados dentro de bureau (PARES_DECLARADOS). Congelado con
-# `informe_redundancia()`, no se recalcula al importar: el 5.8 lee esto para saber qué columna
-# sale por redundancia sin volver a ensamblar nada.
+# Los 15 pares de la redundancia entre tablas sobre los 245.993 de train: los 13 que cruzan el
+# umbral o la banda entre tablas más los 2 declarados dentro de bureau (PARES_DECLARADOS). Congelado
+# con `informe_redundancia()`, no se recalcula al importar: la selección final lee esto para saber
+# qué columna sale por redundancia sin volver a ensamblar nada.
 DECISIONES_REDUNDANCIA: dict[tuple[str, str], DecisionRedundancia] = {
     ("BB_MANY_CREDITS_FLAG", "BUREAU_COUNT_COLA"): DecisionRedundancia(
         ("BUREAU_COUNT_COLA",),
-        "r=0,9981, la misma cola del conteo refijada en 18 por las dos tablas (2.3 y 3.9); "
+        "r=0,9981, la misma cola del conteo refijada en 18 por las dos tablas (el refijado de "
+        "bureau y el ajuste de la cola del panel); "
         "incremental 0,0000 en las dos direcciones, queda BUREAU_COUNT_COLA por un IV apenas "
         "mayor (0,00222 frente a 0,00217 de BB_MANY_CREDITS_FLAG)",
     ),
@@ -710,14 +722,15 @@ DECISIONES_REDUNDANCIA: dict[tuple[str, str], DecisionRedundancia] = {
     ),
     ("BUREAU_ACTIVE_COUNT", "BUREAU_DAYS_CREDIT_UPDATE_FLAG"): DecisionRedundancia(
         ("BUREAU_ACTIVE_COUNT",),
-        "declarado en el 2.3: cruza binarizado (r_bin=0,7106 contra ACTIVE_COUNT > 0, r en "
+        "declarado en el refijado de bureau: cruza binarizado (r_bin=0,7106 contra ACTIVE_COUNT "
+        "> 0, r en "
         "bruto 0,4355); BUREAU_ACTIVE_COUNT llega a min_iv sobre la bandera (incremental "
         "0,0319) y la bandera no llega sobre el conteo (0,0063), así que solo se queda "
         "BUREAU_ACTIVE_COUNT",
     ),
     ("BUREAU_ACTIVE_COUNT", "BUREAU_LOAN_COUNT"): DecisionRedundancia(
         ("BUREAU_ACTIVE_COUNT", "BUREAU_LOAN_COUNT"),
-        "declarado en el 2.3: r=0,6919, en la banda; cada una aporta sobre la otra "
+        "declarado en el refijado de bureau: r=0,6919, en la banda; cada una aporta sobre la otra "
         "(incremental 0,0995 y 0,0583), así que se quedan las dos",
     ),
     ("BUREAU_ANNUITY_ACTIVE_RATIO", "HAS_BUREAU_BALANCE"): DecisionRedundancia(
@@ -732,24 +745,26 @@ DECISIONES_REDUNDANCIA: dict[tuple[str, str], DecisionRedundancia] = {
         "BUREAU_CREDITS_WITH_ANNUITY_COUNT no llega a min_iv sobre ella (incremental 0,0048), "
         "así que solo se queda la protegida",
     ),
-    # los dos últimos se reabrieron en el 5.8: sus perdedoras son fuentes de presencia, que desde
-    # entonces van protegidas mientras recuperen alguna columna que siga en la matriz
+    # los dos últimos se reabrieron en la selección final: sus perdedoras son fuentes de presencia,
+    # que desde entonces van protegidas mientras recuperen alguna columna que siga en la matriz
     ("FLAG_EXT_SOURCE_3_NULL", "HAS_BUREAU_HISTORY"): DecisionRedundancia(
         ("FLAG_EXT_SOURCE_3_NULL", "HAS_BUREAU_HISTORY"),
         "r=-0,7903, que el EDA no había anticipado; las dos protegidas desde el 5.8, porque "
-        "FLAG_EXT_SOURCE_3_NULL es la presencia de EXT_SOURCE_3. En el 5.7 salía por no llegar a "
+        "FLAG_EXT_SOURCE_3_NULL es la presencia de EXT_SOURCE_3. En la redundancia entre tablas "
+        "salía por no llegar a "
         "min_iv sobre HAS_BUREAU_HISTORY (incremental 0,0010)",
     ),
     ("HAS_BUREAU_HISTORY", "HAS_BUREAU_INFO"): DecisionRedundancia(
         ("HAS_BUREAU_HISTORY", "HAS_BUREAU_INFO"),
         "r=0,9667; las dos protegidas desde el 5.8, porque HAS_BUREAU_INFO es la presencia de "
-        "las seis AMT_REQ_CREDIT_BUREAU_*. En el 5.7 salía por no llegar a min_iv sobre "
+        "las seis AMT_REQ_CREDIT_BUREAU_*. En la redundancia entre tablas salía por no llegar a "
+        "min_iv sobre "
         "HAS_BUREAU_HISTORY (incremental 0,0015)",
     ),
 }
 
 
-# --- el SelectorIV del 5.8 -------------------------------------------------------------------
+# --- el SelectorIV de la selección final
 
 # la presencia de cada tabla auxiliar, para las candidatas que no vienen de `CANDIDATAS_IV`. Es
 # el mismo vocabulario de `pipeline.PRESENCIA_AUX`, cruzado en test contra esa lista
@@ -760,7 +775,8 @@ PRESENCIA_DE_TABLA: dict[str, str] = {
 }
 
 # las 4 `degradada` de receta (denominador o fuente de una bandera, decisión del punto 3 del
-# 5.8) que vuelven al IV con la presencia de su tabla, y no salen fijas como las 8 del 5.6
+# 5.8) que vuelven al IV con la presencia de su tabla, y no salen fijas como las 8 del registro de
+# selección
 DEGRADADAS_DE_RECETA: tuple[str, ...] = (
     "BUREAU_LOAN_COUNT",
     "PREV_APPLICATION_COUNT",
@@ -768,26 +784,28 @@ DEGRADADAS_DE_RECETA: tuple[str, ...] = (
     "PREV_REFUSED_COUNT",
 )
 
-# el término de `PREV_RELACION_CORTA_ACTIVA`, que el 4.7 y el 4.11 conservaban solo para
-# acompañar a la interacción y no por efecto propio. El `SelectorIV` saca la interacción por IV,
-# así que la protección se quedaba sin motivo: se juzga por su IV, dentro de quien tiene previas
+# el término de `PREV_RELACION_CORTA_ACTIVA`, que el ajuste de colas de previas y la remedición de
+# previas conservaban solo para acompañar a la interacción y no por efecto propio. El `SelectorIV`
+# saca la interacción por IV, así que la protección se quedaba sin motivo: se juzga por su IV,
+# dentro de quien tiene previas
 TERMINO_SIN_INTERACCION = "PREV_ACTIVIDAD_12M_COLA"
 
 
 def configurar_selector() -> SelectorIV:
     """El `SelectorIV` que `construir_pipeline()` monta al final, con sus listas de origen
-    del 5.8.
+    de la selección final.
 
     Las candidatas son `CANDIDATAS_IV` menos las 5 que `descartes_fijos()` ya saca sin mirar el
-    IV (`BUILDING_INFO_COUNT` y `BB_CREDITS_WITH_DPD_COUNT` del 5.6 y los tres efectos nulos del
+    IV (`BUILDING_INFO_COUNT` y `BB_CREDITS_WITH_DPD_COUNT` del registro de selección y los tres
+    efectos nulos del
     3.10), más las cuatro `DEGRADADAS_DE_RECETA` y `TERMINO_SIN_INTERACCION` con la presencia de
-    su tabla, y los tres perdedores del 5.7 que no estaban en `CANDIDATAS_IV` (los otros dos,
-    `BB_MANY_CREDITS_FLAG` y `BUREAU_ANNUITY_ACTIVE_RATIO`, ya lo estaban): 38 - 5 + 5 + 3 = 41.
-    Hasta la auditoría del bloque 5 eran 35, con los perdedores fuera de forma fija y el término
-    protegido. La presencia de
+    su tabla, y los tres perdedores de la redundancia entre tablas que no estaban en `CANDIDATAS_IV`
+    (los otros dos, `BB_MANY_CREDITS_FLAG` y `BUREAU_ANNUITY_ACTIVE_RATIO`, ya lo estaban): 38 - 5 +
+    5 + 3 = 41. Hasta la auditoría de la selección por IV eran 35, con los perdedores fuera de forma
+    fija y el término protegido. La presencia de
     `CANDIDATAS_IV` se reutiliza tal cual: `SelectorIV`
     mide dentro de quien tiene la tabla (`X[presencia] == 1`) y no pondera por cobertura, que es
-    el cambio de criterio decidido en el 5.8 (antes lo hacía `iv_condicionado()`, y en
+    el cambio de criterio decidido en la selección final (antes lo hacía `iv_condicionado()`, y en
     `bureau_balance` la ponderación restaba más cobertura que señal de bandera).
     """
     descartes = descartes_fijos()
@@ -799,8 +817,8 @@ def configurar_selector() -> SelectorIV:
     nombres = _nombres_por_tabla()
     for nombre in (*DEGRADADAS_DE_RECETA, TERMINO_SIN_INTERACCION):
         candidatas[nombre] = PRESENCIA_DE_TABLA[tabla_de(nombre, nombres)]
-    # los perdedores del 5.7 se miden como candidatas, con la presencia de `CANDIDATAS_IV` si la
-    # declaran y si no la de su tabla, por si su ganadora no queda
+    # los perdedores de la redundancia entre tablas se miden como candidatas, con la presencia de
+    # `CANDIDATAS_IV` si la declaran y si no la de su tabla, por si su ganadora no queda
     redundantes = perdedores_de_redundancia()
     for nombre in redundantes:
         candidatas.setdefault(nombre, PRESENCIA_DE_TABLA.get(tabla_de(nombre, nombres)))
@@ -818,7 +836,7 @@ def configurar_selector() -> SelectorIV:
     )
 
 
-# --- la selección final del 5.8 ------------------------------------------------------------------
+# --- la selección final de la selección final
 
 
 class _Lector(dict):
@@ -852,11 +870,12 @@ def fuentes_de_presencia() -> dict[str, set[str]]:
 
 def _descartes_brutos() -> dict[str, str]:
     """Lo que sale por una decisión ya congelada, antes de mirar las protegidas: los `descartar`
-    provisionales de receta que llegan a la matriz y los `descartar` y `degradada` del 5.6 que son
-    columna. Cada columna con su motivo, o sus motivos.
+    provisionales de receta que llegan a la matriz y los `descartar` y `degradada` del registro de
+    selección que son columna. Cada columna con su motivo, o sus motivos.
 
-    Perder el par en el 5.7 solo se suma como motivo a quien ya sale por otro: sin ninguno, el
-    perdedor no sale fijo, porque su ganadora puede no quedarse (`perdedores_de_redundancia()`)."""
+    Perder el par en la redundancia entre tablas solo se suma como motivo a quien ya sale por otro:
+    sin ninguno, el perdedor no sale fijo, porque su ganadora puede no quedarse
+    (`perdedores_de_redundancia()`)."""
     declaradas = set(pipeline.columnas_declaradas())
     motivos: dict[str, list[str]] = {}
     for tabla in AUXILIARES:
@@ -868,20 +887,23 @@ def _descartes_brutos() -> dict[str, str]:
                     motivos[f["nombre"]].append(texto)
     for columna, d in DECISIONES_IV.items():
         if d.decision in ("descartar", "degradada") and columna in declaradas:
-            motivos.setdefault(columna, []).append(f"{d.decision} en el 5.6 ({d.motivo})")
+            motivos.setdefault(columna, []).append(f"{d.decision} en el registro de selección "
+                                                   f"({d.motivo})")
     for (a, b), d in DECISIONES_REDUNDANCIA.items():
         for columna in ({a, b} - set(d.queda)) & set(motivos):
-            motivos[columna].append(f"redundante con {' y '.join(d.queda)} en el 5.7")
+            motivos[columna].append(f"redundante con {' y '.join(d.queda)} en la redundancia "
+                                    f"entre tablas")
     return {columna: "; ".join(textos) for columna, textos in motivos.items()}
 
 
 def perdedores_de_redundancia() -> dict[str, tuple[str, ...]]:
-    """Lo que pierde su par en el 5.7 sin otro motivo fijo de salida, con las ganadoras de sus
-    pares. El `SelectorIV` lo saca solo si alguna ganadora sigue en la matriz del fold; si no queda
-    ninguna, lo juzga por su IV como una candidata más.
+    """Lo que pierde su par en la redundancia entre tablas sin otro motivo fijo de salida, con las
+    ganadoras de sus pares. El `SelectorIV` lo saca solo si alguna ganadora sigue en la matriz del
+    fold; si no queda ninguna, lo juzga por su IV como una candidata más.
 
-    La regla del 5.7 ("queda la de más IV") supone que la ganadora se queda, y el 5.6 o el propio
-    IV pueden sacarla: `BUREAU_MAX_OVERDUE_EVER` salía por `BB_OVERDUE_UNION`, `degradada` en el
+    La regla de la redundancia entre tablas ("queda la de más IV") supone que la ganadora se queda,
+    y el registro de selección o el propio IV pueden sacarla: `BUREAU_MAX_OVERDUE_EVER` salía por
+    `BB_OVERDUE_UNION`, `degradada` en el
     5.6, y la matriz se quedaba sin la mora histórica del buró para quien no tiene histórico
     mensual. Las protegidas no entran, igual que en `descartes_fijos()`.
     """
@@ -896,12 +918,13 @@ def perdedores_de_redundancia() -> dict[str, tuple[str, ...]]:
 
 def descartes_fijos() -> dict[str, str]:
     """Lo que el `SelectorIV` saca sin mirar el IV del fold, con su motivo: `_descartes_brutos()`
-    menos las protegidas. No se reajusta por fold, igual que los cortes `medido` del 5.1."""
+    menos las protegidas. No se reajusta por fold, igual que los cortes `medido` del refijado de
+    cortes."""
     protegidas = columnas_protegidas()
     return {c: m for c, m in _descartes_brutos().items() if c not in protegidas}
 
 
-# --- la banda de revisión y el registro del 5.8 --------------------------------------------------
+# --- la banda de revisión y el registro de la selección final
 
 # tres semillas de cinco folds sobre la parte de entrenamiento de cada uno: el mismo protocolo de
 # 15 folds que ya midió la estabilidad del tramo y la cola de bureau en el 2.3, sin una constante
@@ -924,12 +947,12 @@ def estabilidad_banda(
 ) -> dict[str, int]:
     """En cuántos de los 15 folds cada candidata dentro de la banda de revisión llega a `min_iv`.
 
-    Informativo, como pide el 5.8: no mueve `quedan_` de `selector`, que sigue cortando en
-    `min_iv` sin mirar la banda. Solo mira lo que el umbral decide (`_decide_el_iv()`). Reajusta
+    Informativo, como pide la selección final: no mueve `quedan_` de `selector`, que sigue cortando
+    en `min_iv` sin mirar la banda. Solo mira lo que el umbral decide (`_decide_el_iv()`). Reajusta
     el propio `SelectorIV` con `clone()` en cada fold, sin reimplementar el IV aparte. Lo que no
     se reajusta es lo de delante: `matriz` sale del pipeline ajustado sobre todo train, así que
     la imputación y la codificación son las de ese ajuste y no las de cada fold, que sí lo serán
-    en el CV del modelado. `matriz` y `objetivo` son la matriz y el TARGET con los que se ajustó
+    en la validación cruzada. `matriz` y `objetivo` son la matriz y el TARGET con los que se ajustó
     `selector` (o un subconjunto de train).
     """
     check_is_fitted(selector)
@@ -955,11 +978,11 @@ def estabilidad_banda(
 def seleccion_final(
     pipeline_ajustado: Pipeline, estabilidad: dict[str, int] | None = None
 ) -> pd.DataFrame:
-    """El registro de selección del 5.8: una fila por cada una de las 180 columnas de capa 1
-    (`pipeline.columnas_declaradas()`), con su tabla, la decisión de su receta si la tiene, el
-    IV que midió el `SelectorIV` ya ajustado de `pipeline_ajustado`, si cae en la banda de
+    """El registro de selección de la selección final: una fila por cada una de las 180 columnas de
+    capa 1 (`pipeline.columnas_declaradas()`), con su tabla, la decisión de su receta si la tiene,
+    el IV que midió el `SelectorIV` ya ajustado de `pipeline_ajustado`, si cae en la banda de
     revisión (con sus folds si se pasa `estabilidad`, de `estabilidad_banda()`), el par de
-    redundancia del 5.7 si le toca alguno, y si queda con el motivo final.
+    redundancia entre tablas si le toca alguno, y si queda con el motivo final.
 
     No recalcula nada: lee `selector.iv_`/`motivos_` y los registros ya congelados
     (`descartes_fijos()`, `columnas_protegidas()`, las recetas, `DECISIONES_REDUNDANCIA`).
@@ -1013,7 +1036,8 @@ def seleccion_final(
             queda = nombre not in selector.motivos_
             motivo = selector.motivos_.get(
                 nombre,
-                f"IV {_coma(iv)} llega a min_iv ({_coma(min_iv)}); su ganadora del 5.7 "
+                f"IV {_coma(iv)} llega a min_iv ({_coma(min_iv)}); su ganadora de la redundancia "
+                f"entre tablas "
                 f"({' y '.join(redundantes[nombre])}) no queda",
             )
         elif iv is not None:

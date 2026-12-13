@@ -75,7 +75,7 @@ def senal():
     return pd.Series(x, name="x"), pd.Series(z, name="z"), y
 
 
-# --- el IV a mano -----------------------------------------------------------------------------
+# --- el IV a mano
 
 
 def test_el_iv_de_dos_tramos_sin_suavizar_es_el_de_la_formula():
@@ -108,7 +108,7 @@ def test_el_prior_impide_el_iv_infinito_de_un_tramo_sin_malos():
         assert np.isinf(calcular_iv(x, y, alfa=0))
 
 
-# --- propiedades --------------------------------------------------------------------------------
+# --- propiedades
 
 
 def test_una_columna_permutada_tiene_un_iv_casi_nulo(senal):
@@ -130,7 +130,7 @@ def test_el_iv_nunca_es_negativo():
     assert (tabla_woe(x, y)["iv"] >= 0).all()
 
 
-# --- el binning ---------------------------------------------------------------------------------
+# --- el binning
 
 
 def test_una_continua_sale_en_n_bins_max_cuantiles(senal):
@@ -183,7 +183,7 @@ def test_una_categoria_literal_como_la_clave_del_nulo_revienta():
         tramos(pd.Series(["a", NULO]))
 
 
-# --- el IV condicionado -------------------------------------------------------------------------
+# --- el IV condicionado
 
 # sin la guarda del tramo que no separa, el nulo vacío de un estrato continuo divide 0 entre 0 y
 # el tramo sin malos sale NaN, que la suma se salta en silencio: el resultado no cambia, el aviso sí
@@ -217,7 +217,7 @@ def test_un_tramo_del_estrato_sin_malos_aporta_cero_y_cada_tramo_pesa_lo_que_mid
     assert iv_condicionado(serie, estrato, y) == pytest.approx(solo_b["iv"].sum() * 0.75)
 
 
-# --- la lista cerrada del 5.5 -----------------------------------------------------------------
+# --- la lista cerrada del barrido del IV
 
 # cada auxiliar con su bandera de presencia, y los módulos que declaran lo que añaden sin receta
 TABLAS = {
@@ -295,7 +295,7 @@ def test_una_candidata_sin_fuente_o_sin_motivo_revienta(fuente, motivo):
     Candidata("algo", "algo")
 
 
-# --- la puerta contra el dato real --------------------------------------------------------------
+# --- la puerta contra el dato real
 
 sin_dato_real = pytest.mark.skipif(
     not (ruta("raw_data") / TABLE_FILES["application_train"]).exists()
@@ -330,13 +330,13 @@ def test_el_iv_de_ext_source_3_sobre_train_sale_igual_por_un_camino_independient
     assert tabla_woe(tramos(x), y)["n"].tolist() == n.tolist()
 
 
-# --- informe_iv() en sintético, para que corra en CI y no solo en la puerta local --------------
+# --- informe_iv() en sintético, para que corra en CI y no solo en la puerta local
 
 
 def test_informe_iv_sin_presencia_quita_la_senal_del_grupo_ausente():
     """Una candidata constante donde hay historial y ausente donde no: el sin presencia sale en
     cero (un único tramo dentro de cada nivel de la presencia) y el marginal se queda con toda la
-    señal de la bandera, que es justo la que el 5.5 decidió no dejar pasar a la lectura.
+    señal de la bandera, que es justo la que el barrido del IV decidió no dejar pasar a la lectura.
     """
     rng = np.random.default_rng(0)
     n = 4_000
@@ -399,7 +399,7 @@ def test_informe_iv_marca_las_raras_aunque_no_lleguen():
     assert informe.loc["BUREAU_NEGATIVE_LIMIT_FLAG", "rara"]
 
 
-# --- la puerta del informe de IV sobre el dato real -------------------------------------------
+# --- la puerta del informe de IV sobre el dato real
 
 sin_dato_real_ensamblado = pytest.mark.skipif(
     not all(
@@ -484,11 +484,12 @@ def _iv_de_codigos(codigo, y, alfa, mask=None):
 
 @pytest.fixture(scope="module")
 def train_ensamblado():
-    """Los 245.993 de train con las 180 columnas de capa 1, para toda la puerta del 5.5 y el 5.6.
+    """Los 245.993 de train con las 180 columnas de capa 1, para toda la puerta del barrido del IV y
+    el registro de selección.
 
     Se ensambla una sola vez por módulo: `ensamblar_auxiliares()` sobre las tres auxiliares y
-    `cargar_cortes()` con los ocho del 5.1 son el gasto caro del test, y ninguna de las decisiones
-    del 5.6 cambia el frame de entrada.
+    `cargar_cortes()` con los ocho del refijado de cortes son el gasto caro del test, y ninguna de
+    las decisiones del registro de selección cambia el frame de entrada.
 
     **Restaura `PARAMS` en su propio teardown, no solo el de `conftest.py`.** `restaurar_params()`
     es de función y pytest monta los fixtures de módulo antes que los de función, así que su
@@ -546,7 +547,7 @@ def test_el_informe_de_iv_reproduce_la_puerta_del_5_5(train_ensamblado):
         assert bool(informe.loc[nombre, "llega"]) == esperado_llega, nombre
 
 
-# --- 5.6, las decisiones que esperaban al IV --------------------------------------------------
+# --- 5.6, las decisiones que esperaban al IV
 
 PUERTA_5_6_MORA_ACTIVA = {
     "BUREAU_HAS_CURRENT_OVERDUE": (210_875, 2_688, 0.0099),
@@ -557,8 +558,8 @@ PUERTA_5_6_MORA_ACTIVA = {
 @sin_dato_real_ensamblado
 def test_la_mora_activa_empata_y_decide_la_construccion(train_ensamblado):
     """Las dos lecturas de la mora activa dan el mismo IV sin presencia en la cuarta cifra
-    decimal, así que la decisión del 5.6 (conservar la foto) es de construcción y no de IV: la
-    foto no pierde al cliente cuya única mora activa está en otra moneda.
+    decimal, así que la decisión del registro de selección (conservar la foto) es de construcción y
+    no de IV: la foto no pierde al cliente cuya única mora activa está en otra moneda.
     """
     informe = informe_mora_activa(train_ensamblado)
     for nombre, (n, n_marcados, iv) in PUERTA_5_6_MORA_ACTIVA.items():
@@ -679,7 +680,7 @@ PUERTA_5_6_SOLO_VIVAS = {
 def test_la_lectura_de_solo_vivas_no_gana_sobre_train(train_ensamblado):
     """El incremental de la lectura de solo vivas sobre la actual no llega a min_iv, así que no
     se construye columna nueva y `PREV_FUTURE_DUE_MAX` se queda como está. Es una desviación de
-    lo citado en CLAUDE.md (donde ganaba sobre la tabla cruda, sin split): medido sobre train la
+    lo citado en el EDA (donde ganaba sobre la tabla cruda, sin split): medido sobre train la
     actual tiene más IV sin presencia (0,0116 frente a 0,0082) y el incremental es 0,0067."""
     prev = load_table("previous_application", reduce_memory=False)
     informe = informe_solo_vivas(train_ensamblado, prev)
@@ -820,7 +821,7 @@ def test_el_incremental_sobre_ext3_reproduce_la_puerta_del_5_6(train_ensamblado)
         assert bool(informe.loc[nombre, "llega"]) == llega, nombre
 
 
-# --- 5.7, redundancia entre tablas --------------------------------------------------------------
+# --- 5.7, redundancia entre tablas
 
 
 @sin_dato_real_ensamblado
@@ -828,7 +829,7 @@ def test_la_redundancia_entre_tablas_reproduce_la_puerta_del_5_7(train_ensamblad
     """Los 15 pares de `DECISIONES_REDUNDANCIA`, con el mismo `queda` que da `informe_redundancia`
     sobre train, y cada Pearson y cada IV recomputados por un camino que no pasa por
     `selection.py`: `np.corrcoef` para la correlación y `_tramo_codigo`/`_iv_de_codigos`, el
-    mismo camino independiente del 5.5 y el 5.6, para el IV marginal y el incremental."""
+    mismo camino independiente del barrido del IV y el 5.6, para el IV marginal y el incremental."""
     train = train_ensamblado
     pares = pares_redundantes(train)
     assert set(pares.index) == set(DECISIONES_REDUNDANCIA)
@@ -867,14 +868,14 @@ def test_la_redundancia_entre_tablas_reproduce_la_puerta_del_5_7(train_ensamblad
 
 
 
-# --- 5.8, SelectorIV y el registro de selección --------------------------------------------------
+# --- 5.8, SelectorIV y el registro de selección
 
 
 @pytest.fixture(scope="module")
 def pipeline_ajustado(train_ensamblado):
     """El `Pipeline` de las capas 2 ajustado una sola vez sobre `train_ensamblado`, reutilizado
-    por toda la puerta del 5.8. `train_ensamblado` trae la columna `split` (la deja el `merge`
-    de su propio fixture) y el contrato de columnas no la admite, así que se quita antes.
+    por toda la puerta de la selección final. `train_ensamblado` trae la columna `split` (la deja el
+    `merge` de su propio fixture) y el contrato de columnas no la admite, así que se quita antes.
 
     Devuelve `(pipeline, matriz, X_post)`. `X_post` es el frame que ve el `SelectorIV` al
     ajustarse (después de `varianza`, antes de `seleccion`), y no las columnas crudas de
@@ -899,9 +900,10 @@ def pipeline_ajustado(train_ensamblado):
 
 # El `iv_` de las 41 candidatas y si llegan a `min_iv`, sobre los 245.993 de train: 38 de
 # `CANDIDATAS_IV` menos las 5 que salen por descarte fijo, más las 4 `DEGRADADAS_DE_RECETA`, el
-# término de la interacción y los 3 perdedores del 5.7 que no estaban en `CANDIDATAS_IV`. Eran 35
-# hasta la auditoría del bloque 5, con los cinco perdedores fuera de forma fija aunque su ganadora
-# no quedara y el término protegido (el plan citaba 41 = 38 - 1 + 4 antes de medir).
+# término de la interacción y los 3 perdedores de la redundancia entre tablas que no estaban en
+# `CANDIDATAS_IV`. Eran 35 hasta la auditoría de la selección por IV, con los cinco perdedores fuera
+# de forma fija aunque su ganadora no quedara y el término protegido (el plan citaba 41 = 38 - 1 + 4
+# antes de medir).
 PUERTA_5_8 = {
     "BB_DPD_MONTHS_COUNT": (0.025284, True),
     "BB_MONTHS_REPORTED": (0.007113, False),
@@ -952,9 +954,10 @@ PUERTA_5_8 = {
 COLUMNAS_MATRIZ_FINAL = 163
 
 # las 6 candidatas que caen en la banda de revisión (0,015 a 0,025) y en cuántos de los 15 folds
-# (tres semillas de cinco, deterministas) llega cada una a min_iv. Hasta la auditoría del bloque 5
-# eran 10 orígenes: la banda miraba también descartes y protegidas, con un IV marginal que no
-# decide nada (BUREAU_ACTIVE_CARD_COUNT salía con 2 de 15 y dentro de bureau vale 0,0314)
+# (tres semillas de cinco, deterministas) llega cada una a min_iv. Hasta la auditoría de la
+# selección por IV eran 10 orígenes: la banda miraba también descartes y protegidas, con un IV
+# marginal que no decide nada (BUREAU_ACTIVE_CARD_COUNT salía con 2 de 15 y dentro de bureau vale
+# 0,0314)
 PUERTA_5_8_BANDA = {
     "BUREAU_MAX_OVERDUE_EVER": 1,
     "EMERGENCYSTATE_MODE": 15,
@@ -1029,8 +1032,8 @@ def test_la_matriz_final_del_5_8_tiene_163_columnas(pipeline_ajustado, train_ens
 
 @sin_dato_real_ensamblado
 def test_el_registro_de_seleccion_reproduce_exactamente_la_matriz_final(pipeline_ajustado):
-    """La puerta del 5.8: cada columna de la matriz final tiene su fila con `queda` a cierto, y
-    ninguna fila con `queda` a falso deja una columna en la matriz. Los grupos del OHE se
+    """La puerta de la selección final: cada columna de la matriz final tiene su fila con `queda` a
+    cierto, y ninguna fila con `queda` a falso deja una columna en la matriz. Los grupos del OHE se
     resuelven por origen con `_resolver_origen()` contra la matriz final, y no con una lista de
     columnas escrita a mano: `selector.columnas_` no sirve aquí porque solo conoce las 79
     candidatas, descartes y protegidas que declaró, y dos tercios de las 180 no tienen decisión

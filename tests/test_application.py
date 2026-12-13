@@ -51,7 +51,7 @@ def app():
     )
 
 
-# --- bloque edificio -------------------------------------------------------------------------
+# --- bloque edificio
 
 
 def test_las_categoricas_del_edificio_no_entran_en_la_completitud(app):
@@ -75,7 +75,7 @@ def test_la_bandera_del_edificio_es_binaria_y_separa_el_todo_nulo(app):
     assert con.loc[5, "HAS_BUILDING_INFO"] == 0
 
 
-# --- los otros dos bloques -------------------------------------------------------------------
+# --- los otros dos bloques
 
 
 def test_la_bandera_del_buro_sale_de_las_columnas_del_prefijo(app):
@@ -98,7 +98,7 @@ def test_las_dos_banderas_de_bloque_exigen_el_bloque_entero_y_no_una_columna():
     Sobre `application_train` el nulo es idéntico en las seis consultas al buró y en las dos
     del círculo social, así que los fixtures de arriba, que copian esa alineación, no
     distinguen una versión de la otra: las dos cuentan 41.516 y 1.021. Donde sí se separan es
-    en lo que llegue a la API, que puede traer media consulta al buró, y ahí `any` marcaría
+    en datos nuevos, que puede traer media consulta al buró, y ahí `any` marcaría
     como informado a quien no lo está. Hace falta un frame que rompa la alineación a propósito.
     """
     parcial = pd.DataFrame(
@@ -129,7 +129,7 @@ def test_los_tres_bloques_son_columnas_distintas(app):
     assert not banderas["HAS_BUREAU_INFO"].equals(banderas["HAS_SOCIAL_INFO"])
 
 
-# --- ratios ----------------------------------------------------------------------------------
+# --- ratios
 
 
 def test_la_edad_sale_del_parametro_y_no_de_un_literal(app):
@@ -155,7 +155,7 @@ def test_el_ltv_no_produce_infinitos_con_denominador_cero(app):
     assert con.loc[0, "LTV"] == 1.0
 
 
-# --- contrato general ------------------------------------------------------------------------
+# --- contrato general
 
 
 def test_no_toca_ninguna_columna_de_entrada(app):
@@ -171,7 +171,7 @@ def test_es_idempotente(app):
 
 
 def test_no_revienta_si_faltan_bloques_enteros(app):
-    """application_test y la API pueden llegar sin la mitad de estas columnas."""
+    """application_test y los datos nuevos pueden llegar sin la mitad de estas columnas."""
     pelado = app[["SK_ID_CURR", "DAYS_BIRTH", "AMT_CREDIT", "AMT_GOODS_PRICE"]]
     con = construir_features_capa1(pelado)
     assert "AGE_YEARS" in con.columns and "LTV" in con.columns
@@ -200,7 +200,7 @@ def test_el_informe_conserva_sus_columnas_cuando_no_hay_features_nuevas(app):
     assert list(informe_capa1(con, con).columns) == COLUMNAS_INFORME
 
 
-# --- disciplina de capas ---------------------------------------------------------------------
+# --- disciplina de capas
 # Los tres cortes que la capa 1 tiene derecho a pedir, todos de dominio. Se listan para que
 # quitar uno también se note, no solo añadir uno de más.
 PARAMETROS_DE_CAPA1 = {"dias_por_anio", "centinela_365243", "app_amt_req_bureau_day_max"}
@@ -272,8 +272,8 @@ def test_ningun_otro_modulo_de_capa1_pide_parametros():
     assert con_valor == MODULOS_QUE_PIDEN
 
 
-# --- contrato de esquema ---------------------------------------------------------------------
-# Lo que impide que la misma feature signifique una cosa en entrenamiento y otra en serving.
+# --- contrato de esquema
+# Lo que impide que la misma feature signifique una cosa en entrenamiento y otra con datos nuevos.
 # Las piezas del módulo son permisivas a propósito; el contrato lo exige preparar_application().
 
 
@@ -346,7 +346,7 @@ def test_los_dos_juegos_de_sufijos_del_edificio_son_conceptos_distintos():
     assert "_AVG" not in SUFIJOS_REDUNDANTES_EDIFICIO, "la versión que se conserva no se elimina"
 
 
-# --- el contrato contra un ancla independiente -----------------------------------------------
+# --- el contrato contra un ancla independiente
 # Los tests de arriba no pueden cazar una declaración equivocada, porque el fixture `completo` se
 # construye desde ORIGEN_POR_FEATURE, o sea desde lo que deberían estar comprobando: quitando
 # TOTALAREA_MODE de COLUMNAS_EDIFICIO el fixture también lo pierde, declarado y derivado siguen
@@ -358,7 +358,7 @@ def test_los_dos_juegos_de_sufijos_del_edificio_son_conceptos_distintos():
 # dataset **en otra forma**: los 14 conceptos del bloque en vez de las 15 columnas, y las 6
 # ventanas del buró en vez de sus 6 nombres completos. Borrar algo del contrato no toca estas
 # listas, y el contraste lo caza. No son cifras del EDA: son el esquema del csv, idéntico en
-# train, en application_test y en lo que reciba la API.
+# train, en application_test y en datos nuevos.
 CONCEPTOS_EDIFICIO = (
     "APARTMENTS",
     "BASEMENTAREA",
@@ -447,7 +447,7 @@ def test_la_capa1_entrega_exactamente_las_features_del_punto():
     assert set(FEATURES_CAPA1) == FEATURES_QUE_ENTREGA_EL_PUNTO
 
 
-# --- la capa 1 no cruza filas ------------------------------------------------------------------
+# --- la capa 1 no cruza filas
 # Es la premisa que permite correr esta capa **antes** del split, y es lo primero que declara el
 # docstring de build_features. Si una sola columna dependiera de las demás filas (una media, una
 # mediana, un percentil, un rango), calcularla sobre la tabla entera metería en cada fila

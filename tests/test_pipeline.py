@@ -74,8 +74,8 @@ def entrada():
     Se arma desde las listas declaradas y no a mano: si mañana entra una columna nueva al
     contrato, el fixture la trae sola y no hay dos sitios que sincronizar.
 
-    Las de las auxiliares (5.3) llevan NaN intercalado y no en bloque, igual que la ocupación:
-    es lo que ejercita de verdad los dos imputadores nuevos, `cero` y `tray`.
+    Las de las auxiliares (el reparto de columnas) llevan NaN intercalado y no en bloque, igual que
+    la ocupación: es lo que ejercita de verdad los dos imputadores nuevos, `cero` y `tray`.
     """
     frame = pd.DataFrame({c: np.linspace(1.0, 100.0, N) for c in NUMERICAS})
     # los cuatro numeradores y denominadores de los dos ratios posteriores, separados: con el
@@ -135,7 +135,7 @@ def objetivo():
     return pd.Series(([0] * (N - N_POSITIVOS)) + ([1] * N_POSITIVOS))
 
 
-# --- el contrato de columnas -----------------------------------------------------------------
+# --- el contrato de columnas
 
 
 def test_el_fixture_trae_exactamente_las_columnas_del_contrato(entrada):
@@ -246,7 +246,7 @@ def test_lo_que_sale_de_los_buckets_suma_la_matriz(entrada, objetivo):
     assert distintos == ["ohe"], f"expande algún bucket más: {distintos}"
 
 
-# --- el paso de dominio ----------------------------------------------------------------------
+# --- el paso de dominio
 
 
 @pytest.mark.parametrize(
@@ -304,13 +304,13 @@ def test_el_paso_de_dominio_es_idempotente(entrada):
 
 
 def test_el_paso_de_dominio_es_permisivo_con_columnas_ausentes(entrada):
-    """A la API puede llegar un frame parcial; quien exige el contrato es la verificación."""
+    """Puede llegar un frame parcial; quien exige el contrato es la verificación."""
     parcial = entrada[[COL_DIA]]
 
     assert list(aplicar_dominio(parcial).columns) == [COL_DIA]
 
 
-# --- el pipeline entero ----------------------------------------------------------------------
+# --- el pipeline entero
 
 
 def test_el_pipeline_devuelve_un_frame_con_nombres(entrada, objetivo):
@@ -378,11 +378,11 @@ def test_el_dia_recodificado_sobrevive_a_una_segunda_pasada(entrada):
     assert (dos[COL_DIA] == DIA_FIN_DE_SEMANA).sum() == N_FIN_DE_SEMANA
 
 
-# --- el contrato de la maquinaria de scikit-learn ---------------------------------------------
+# --- el contrato de la maquinaria de scikit-learn
 # Las cinco propiedades que exige `sklearn.md`. Dos ya están arriba (que la salida sea un frame
 # con nombres y que `get_feature_names_out` case con ella); estas son las tres que faltan, y las
 # tres son del uso posterior: `clone` es lo que reajusta el pipeline por fold en el CV,
-# `joblib` es como llega a la API, y la categoría no vista es lo que la API va a recibir.
+# `joblib` es como se guarda, y la categoría no vista es lo que puede llegar en datos nuevos.
 
 NUEVAS = {
     COL_ORGANIZACION: "cooperativa jamas vista",
@@ -393,7 +393,8 @@ NUEVAS = {
 
 
 def test_clonar_y_reajustar_reproduce_los_mismos_parametros(entrada, objetivo):
-    """`clone` es lo que usa el CV del modelado para reajustar por fold: tiene que dar lo mismo."""
+    """`clone` es lo que usa la validación cruzada para reajustar por fold: tiene que dar lo
+    mismo."""
     from sklearn.base import clone
 
     original = construir_pipeline().fit(entrada, objetivo)
@@ -419,7 +420,7 @@ def test_el_clon_sale_sin_ajustar(entrada, objetivo):
 
 
 def test_ida_y_vuelta_por_joblib_da_la_misma_salida(entrada, objetivo, tmp_path):
-    """Así es como el pipeline ajustado llega a la API en la Fase 6."""
+    """Así es como se guarda y se reutiliza el pipeline ajustado."""
     import joblib
 
     p = construir_pipeline().fit(entrada, objetivo)
@@ -432,14 +433,14 @@ def test_ida_y_vuelta_por_joblib_da_la_misma_salida(entrada, objetivo, tmp_path)
 
 
 def test_sobrevive_a_categorias_no_vistas_en_transform(entrada, objetivo):
-    """La API va a recibir categorías nuevas en las cuatro codificaciones y no puede reventar."""
+    """Pueden llegar categorías nuevas en las cuatro codificaciones y no puede reventar."""
     p = construir_pipeline().fit(entrada, objetivo)
     desconocido = entrada.copy()
     for columna, valor_nuevo in NUEVAS.items():
         desconocido[columna] = valor_nuevo
     # el aviso del OneHotEncoder se afirma en vez de silenciarse: es la señal correcta y viene de
-    # la librería, así que lo que interesa es dejar escrito que se espera. En serving lo emite en
-    # cada petición con una categoría nueva, que es ruido a tener en cuenta en la Fase 6
+    # la librería, así que lo que interesa es dejar escrito que se espera. Con datos nuevos lo emite
+    # en cada petición con una categoría nueva
     with pytest.warns(UserWarning, match="unknown categories"):
         salida = p.transform(desconocido)
 
@@ -471,7 +472,7 @@ def test_el_fixture_usa_categorias_que_de_verdad_no_estaban(entrada):
         assert valor_nuevo not in set(entrada[columna]), f"{columna} ya traía ese valor"
 
 
-# --- el orden de los dos primeros pasos, que es fuga estructural -----------------------------
+# --- el orden de los dos primeros pasos, que es fuga estructural
 
 
 @pytest.fixture
@@ -520,7 +521,7 @@ def test_el_fixture_del_extremo_dispara_de_verdad_el_cap(entrada_con_extremo, ob
     assert ingreso_crudo / limite > 100, "la diferencia tiene que ser de órdenes de magnitud"
 
 
-# --- el ancla del conteo de columnas de salida -----------------------------------------------
+# --- el ancla del conteo de columnas de salida
 
 
 def _niveles_por_columna(entrada):
@@ -598,7 +599,7 @@ def test_el_fixture_da_ratios_posteriores_que_varian(entrada, objetivo):
         assert salida[ratio].nunique() > 1, f"{ratio} es constante y no mide nada"
 
 
-# --- la codificación cruzada del target encoding ---------------------------------------------
+# --- la codificación cruzada del target encoding
 
 
 def test_la_ocupacion_se_codifica_fuera_de_fold_al_ajustar(entrada, objetivo):
@@ -727,7 +728,7 @@ def test_el_fixture_asimetrico_separa_la_mediana_de_la_media(entrada_asimetrica)
     assert con_dato.mean() > con_dato.median() * 5
 
 
-# --- de dónde se recupera lo que la mediana rellena -------------------------------------------
+# --- de dónde se recupera lo que la mediana rellena
 
 
 def test_los_cinco_grupos_de_presencia_no_se_solapan():
@@ -777,7 +778,7 @@ def test_el_bloque_edificio_se_recupera_por_su_conteo_y_su_bandera():
     assert "BUILDING_INFO_COUNT" not in PRESENCIA_POR_BLOQUE, "el conteo no es del bloque"
 
 
-# --- las dos banderas que el EDA conserva pase lo que pase ------------------------------------
+# --- las dos banderas que el EDA conserva pase lo que pase
 
 
 def test_las_dos_banderas_protegidas_llegan_a_la_matriz(entrada, objetivo):
@@ -815,7 +816,7 @@ def test_las_protegidas_son_binarias_de_la_matriz(entrada):
         assert bandera in entrada.columns
 
 
-# --- los dos buckets nuevos del 5.3: constante 0 y el ordinal de la trayectoria ----------------
+# --- los dos buckets nuevos del reparto de columnas: constante 0 y el ordinal de la trayectoria
 
 
 def test_la_bandera_de_auxiliar_se_imputa_a_cero_y_no_a_la_mediana(entrada, objetivo):

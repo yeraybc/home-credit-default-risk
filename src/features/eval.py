@@ -4,7 +4,7 @@ Encapsulan el z-test de proporciones de las flags y el Mann-Whitney/rank-biseria
 continuas, con el control de composición integrado: una feature pasada como string se
 auto-condiciona por notna() (excluye a los clientes sin filas en la tabla auxiliar); como
 tupla con fill0=True se mide global (los mete en el grupo 0 y contamina la baseline). Ver
-CLAUDE.md §8.5. Reutilizable por las tablas auxiliares restantes (bureau_balance,
+Reutilizable por las tablas auxiliares restantes (bureau_balance,
 previous_application, POS_CASH_balance, credit_card_balance, installments_payments).
 
 Uso:
@@ -186,7 +186,7 @@ def remedir_receta(
 
     Devuelve una fila por feature con el efecto de la receta, el remedido y su cociente. En las
     continuas el rank-biserial va en valor absoluto, así que ahí el cociente compara magnitud y no
-    dirección. Qué se hace con lo que se aleje es del IV del bloque 5, no de esta tabla.
+    dirección. Qué se hace con lo que se aleje es del IV, no de esta tabla.
     """
     features = [
         f for f in receta["features"] if f["firmeza"] == "provisional" and f["tipo"] != "control"

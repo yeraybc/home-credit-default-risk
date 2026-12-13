@@ -201,7 +201,7 @@ def agregado(bb):
     return agregar_por_credito(bb)
 
 
-# --- el agregado, crédito a crédito -----------------------------------------------------------
+# --- el agregado, crédito a crédito
 
 
 @pytest.mark.parametrize("credito", sorted(ESPERADO))
@@ -263,7 +263,7 @@ def test_cada_columna_de_la_salida_varia_entre_creditos(agregado):
     assert not constantes
 
 
-# --- la premisa de la capa 1 ------------------------------------------------------------------
+# --- la premisa de la capa 1
 
 
 def test_cada_credito_agregado_solo_da_lo_mismo_que_acompanado(bb, agregado):
@@ -300,11 +300,12 @@ def test_agregar_el_crudo_y_el_limpio_da_lo_mismo(bb, agregado):
     assert_frame_equal(agregar_por_credito(limpiar_bureau_balance(bb)), agregado)
 
 
-# --- la regla de NaN --------------------------------------------------------------------------
+# --- la regla de NaN
 
 
 def test_sin_mes_reportado_la_severidad_y_la_intensidad_son_nan_y_no_cero(agregado):
-    """Sin dato no es sin mora: con 0, el cliente de créditos ciegos saldría limpio del 3.5."""
+    """Sin dato no es sin mora: con 0, el cliente de créditos ciegos saldría limpio de la agregación
+    del panel por cliente."""
     ciego = agregado["BB_MONTHS_REPORTED"].eq(0)
     assert agregado["BB_WORST"].isna().equals(ciego)
     assert agregado["BB_DPD_MONTHS"].isna().equals(ciego)
@@ -334,11 +335,11 @@ def test_la_recencia_es_el_ultimo_impago_y_no_el_primero(agregado):
     assert agregado["BB_LAST_DPD_MONTH"].isna().equals(agregado["BB_DPD_MONTHS"].fillna(0).eq(0))
 
 
-# --- el esquema, que no puede depender del lote -----------------------------------------------
+# --- el esquema, que no puede depender del lote
 
 
 def test_un_frame_vacio_da_un_agregado_vacio_con_el_mismo_esquema(agregado):
-    """El cliente sin histórico y el frame sin tipos de la API, que es el patrón 12."""
+    """El cliente sin histórico y el frame sin tipos."""
     for vacio in (
         panel().iloc[:0],
         pd.DataFrame(columns=list(COLUMNAS_ORIGEN)),
@@ -393,7 +394,7 @@ def test_la_salida_tiene_el_esquema_declarado(agregado):
     }
 
 
-# --- las guardas, por los dos lados -----------------------------------------------------------
+# --- las guardas, por los dos lados
 
 
 @pytest.mark.parametrize("columna", COLUMNAS_ORIGEN)
@@ -403,7 +404,8 @@ def test_una_columna_de_origen_ausente_revienta_con_su_nombre(bb, columna):
 
 
 def test_una_clave_nula_revienta_en_vez_de_perder_sus_meses(bb):
-    """El `groupby` tira la fila sin clave. La tabla no trae ninguna: solo puede traerla la API."""
+    """El `groupby` tira la fila sin clave. La tabla no trae ninguna: solo puede venir en datos
+    nuevos."""
     sin_clave = bb.astype({"SK_ID_BUREAU": float})
     sin_clave.loc[0, "SK_ID_BUREAU"] = np.nan
     with pytest.raises(ValueError, match="sin SK_ID_BUREAU"):
@@ -425,7 +427,7 @@ def test_un_par_credito_mes_duplicado_revienta_por_la_misma_guarda(bb):
 def test_un_duplicado_que_tapa_un_hueco_revienta(bb):
     """El caso que comparar la ventana con las filas deja pasar: el largo sale justo.
 
-    La tabla no trae ninguno, así que solo existe aquí, y por la API es un `concat` mal hecho.
+    La tabla no trae ninguno, así que solo existe aquí, y por datos nuevos es un `concat` mal hecho.
     """
     credito = bb["SK_ID_BUREAU"].eq(4)
     tapado = pd.concat(
@@ -443,7 +445,7 @@ def test_la_ventana_contigua_de_un_solo_mes_no_revienta():
     assert agregar_por_credito(panel({7: (-96, ["0"])})).loc[7, "BB_MONTHS_OBS"] == 1
 
 
-# --- 3.4, el puente credito a cliente -----------------------------------------------------------
+# --- 3.4, el puente credito a cliente
 
 
 @pytest.fixture
@@ -461,7 +463,8 @@ def test_el_puente_es_el_esperado_a_mano(bureau):
 
 
 def test_el_tipo_del_indice_coincide_con_el_del_paso_credito(bureau, agregado):
-    """Es lo que permite `cred.join(puente)` sin cruzar dos tipos en el 3.5."""
+    """Es lo que permite `cred.join(puente)` sin cruzar dos tipos en la agregación del panel por
+    cliente."""
     assert puente_credito_cliente(bureau).index.dtype == agregado.index.dtype
 
 
@@ -525,7 +528,7 @@ def test_un_sk_id_bureau_repetido_con_otro_cliente_revienta(bureau):
         puente_credito_cliente(repetido)
 
 
-# --- 3.5, la agregación a nivel cliente -------------------------------------------------------
+# --- 3.5, la agregación a nivel cliente
 
 # Los cortes salen del registro y no de literales, como en `test_agg_bureau`: la cola del conteo es
 # `medido` y `valor()` la bloquea hasta que `ajustar_cola_bb()` la refija sobre train, así que
@@ -739,7 +742,7 @@ def test_el_fixture_de_clientes_ejercita_cada_rama(por_cliente, agregado, bb, pu
     justo = por_cliente["BB_MONTHS_REPORTED"].eq(minimo)
     assert (justo & por_cliente["BB_PCT_MONTHS_DPD"].notna()).any(), "falta el denominador justo"
     assert por_cliente["BB_PCT_MONTHS_DPD"].isna().any(), "falta el denominador corto"
-    # las derivadas del 3.6
+    # las derivadas de recencia del panel
     trayectoria = por_cliente["BB_TRAJECTORY"]
     assert set(trayectoria.dropna()) == set(TRAYECTORIAS.categories), "falta alguna clase"
     clases = credito["BB_CREDIT_TRAJECTORY"].groupby(credito.index.map(puente)).nunique()
@@ -811,7 +814,7 @@ def test_la_salida_cumple_el_contrato_con_la_receta(por_cliente, clientes):
         assert motivo.strip()
 
 
-# --- la premisa de la capa 1, un nivel más arriba ---------------------------------------------
+# --- la premisa de la capa 1, un nivel más arriba
 
 
 def test_cada_cliente_agregado_solo_da_lo_mismo_que_acompanado(bb, puente, por_cliente):
@@ -837,7 +840,7 @@ def test_el_nivel_cliente_no_muta_el_frame_de_entrada(bb, puente):
     pd.testing.assert_series_equal(puente, copia_puente)
 
 
-# --- la regla de NaN a nivel cliente ----------------------------------------------------------
+# --- la regla de NaN a nivel cliente
 
 
 def test_el_cliente_de_creditos_todos_ciegos_va_a_nan_y_no_a_cero(por_cliente):
@@ -876,7 +879,7 @@ def test_la_mora_reciente_se_corta_sobre_el_ultimo_impago(bb, puente):
             assert agregado["BB_RECENT_DPD_FLAG"].equals(agregado["BB_ANY_DPD_FLAG"])
 
 
-# --- 3.6, las derivadas de recencia, trayectoria y cola ---------------------------------------
+# --- 3.6, las derivadas de recencia, trayectoria y cola
 
 
 def test_la_mora_reciente_relativa_se_corta_sobre_la_recencia_relativa(bb, puente):
@@ -897,7 +900,7 @@ def test_la_cola_del_conteo_se_corta_sobre_los_creditos_con_historico(bb, puente
         assert agregado["BB_MANY_CREDITS_FLAG"].equals(esperado), corte
 
 
-# --- 3.9, el refijado de la cola sobre train ----------------------------------------------------
+# --- 3.9, el refijado de la cola sobre train
 
 # Con un crédito la tasa es del 50% y con dos también, así que el 2 no cruza y el 3 sí (el 500, 100%
 # frente a 3 de 7). El 300 va a valid con impago: contado en train, el 2 cruzaría. El 800 tiene
@@ -939,7 +942,7 @@ def test_refijar_la_cola_de_bb_otra_vez_exige_sobrescribir(bb, puente):
         ajustar_cola_bb(bb, puente, base, base)
 
 
-# --- el puente, desde el nivel cliente --------------------------------------------------------
+# --- el puente, desde el nivel cliente
 
 
 def test_el_credito_huerfano_no_llega_a_ningun_cliente(por_cliente, bb, puente):
@@ -979,7 +982,7 @@ def test_un_puente_con_el_credito_repetido_revienta_en_vez_de_duplicarlo(bb, pue
         agregar_bureau_balance(bb, repetido, CORTES_FIXTURE)
 
 
-# --- los cortes, por los dos lados ------------------------------------------------------------
+# --- los cortes, por los dos lados
 
 
 def test_los_cortes_de_los_dos_niveles_son_los_del_registro():
@@ -999,7 +1002,8 @@ def test_un_corte_desconocido_revienta_con_su_nombre(bb, puente):
 
 
 def test_la_ventana_de_la_trayectoria_se_puede_variar_por_el_argumento(bb):
-    """Lo que el 3.9 necesita para su contraste, y que `valor()` por dentro no dejaba hacer."""
+    """Lo que el ajuste de la cola del panel necesita para su contraste, y que `valor()` por dentro
+    no dejaba hacer."""
     corto = agregar_por_credito(bb, {"bb_min_meses_trayectoria": 2})
     largo = agregar_por_credito(bb, {"bb_min_meses_trayectoria": 90})
     assert corto["BB_CREDIT_TRAJECTORY"].notna().sum() > largo["BB_CREDIT_TRAJECTORY"].notna().sum()
@@ -1018,7 +1022,7 @@ def test_el_nivel_credito_corre_sin_haber_fijado_los_cortes_del_de_cliente(bb):
     assert len(agregar_por_credito(bb)) == len(PANEL)
 
 
-# --- la unión a la lista de clientes ----------------------------------------------------------
+# --- la unión a la lista de clientes
 
 
 # La lista de clientes tal como sale de `unir_bureau()`, con la mora de bureau de cada uno y lo que
@@ -1074,7 +1078,7 @@ def test_la_union_revienta_con_un_agregado_de_clientes_repetidos(clientes, por_c
         unir_bureau_balance(clientes, repetido)
 
 
-# --- 3.7, la mora de las dos fuentes -----------------------------------------------------------
+# --- 3.7, la mora de las dos fuentes
 
 
 @pytest.mark.parametrize("cliente", sorted(UNION_MORA))
@@ -1159,14 +1163,14 @@ def test_la_union_de_mora_va_en_float_aunque_el_lote_no_traiga_nan(clientes, por
 
 
 def test_un_panel_vacio_da_un_agregado_vacio_con_el_mismo_esquema(por_cliente, puente):
-    """El frame sin tipos de la API, que es el patrón 12 un nivel más arriba."""
+    """El frame sin tipos."""
     for vacio in (panel().iloc[:0], pd.DataFrame(columns=list(COLUMNAS_ORIGEN))):
         agregado = agregar_bureau_balance(vacio, puente.iloc[:0], CORTES_FIXTURE)
         assert agregado.empty
         assert_frame_equal(agregado.dtypes.to_frame(), por_cliente.dtypes.to_frame())
 
 
-# --- la puerta del 3.2 contra el dato real ----------------------------------------------------
+# --- la puerta de la agregación por crédito contra el dato real
 
 sin_dato_real = pytest.mark.skipif(
     not all(
@@ -1176,7 +1180,7 @@ sin_dato_real = pytest.mark.skipif(
     reason="data/raw no viaja con el repo",
 )
 
-# Las dos poblaciones, como en el bloque 2. La del EDA son los 523.515 créditos enlazables a los
+# Las dos poblaciones, como en bureau. La del EDA son los 523.515 créditos enlazables a los
 # 307.511 clientes de la tabla cruda, que es lo que él podía medir; la del pipeline son los
 # 817.395 de la tabla entera, porque la agregación es capa 1 y no ve el TARGET. Las dos están
 # bien y ninguna corrige a la otra, igual que `bureau_t` frente a `bureau`.
@@ -1214,9 +1218,9 @@ ULTIMO_ESTADO = {
     "tabla entera (pipeline)": {"C": 449_603, "X": 203_003, "0": 157_328, "5": 1_258},
 }
 
-# La puerta del 3.3. La trayectoria solo clasifica con las dos mitades reportadas, así que el
-# contraste sin restringir es el del notebook, que leía la mitad ciega como 0; se recalcula aquí
-# para que la diferencia quede medida y no supuesta.
+# La puerta de la trayectoria por mitades. La trayectoria solo clasifica con las dos mitades
+# reportadas, así que el contraste sin restringir es el del notebook, que leía la mitad ciega como
+# 0; se recalcula aquí para que la diferencia quede medida y no supuesta.
 PUERTA_TRAYECTORIA = {
     "enlazables a train (EDA)": {
         "ventana de 6 meses o más": 470_762,
@@ -1327,7 +1331,7 @@ def test_la_severidad_y_la_intensidad_son_nan_en_los_130368_ciegos(dato_real):
     assert c["BB_DPD_MONTHS"].isna().equals(ciego)
 
 
-# --- la puerta del 3.3 contra el dato real ----------------------------------------------------
+# --- la puerta de la trayectoria por mitades contra el dato real
 
 
 @sin_dato_real
@@ -1363,14 +1367,14 @@ def test_la_trayectoria_reproduce_las_tasas_del_eda(dato_real):
     assert tasas.to_dict() == TASA_TRAYECTORIA_EDA
 
 
-# --- la puerta del 3.4 contra el dato real ------------------------------------------------------
+# --- la puerta del puente entre crédito y cliente contra el dato real
 
 sin_split = pytest.mark.skipif(
     not (ruta("processed_data") / NOMBRE_FICHERO).exists(),
     reason="el split no viaja con el repo",
 )
 
-# El mismo desfase que ya declara el bloque 2 entre la tabla cruda del EDA (los 307.511 clientes
+# El mismo desfase que ya declara bureau entre la tabla cruda del EDA (los 307.511 clientes
 # de train) y la población de modelado que deja el split (307.492): mueve las tres últimas cifras,
 # porque son las únicas que dependen de la lista de clientes.
 PUERTA_PUENTE = {
@@ -1453,12 +1457,12 @@ def test_el_perfil_de_los_huerfanos_sobre_el_dato_real(dato_real):
         assert medido == PERFIL_HUERFANOS[nombre]
 
 
-# --- la puerta del 3.5 contra el dato real ----------------------------------------------------
+# --- la puerta de la agregación del panel por cliente contra el dato real
 
 # Las tres poblaciones. La agregación se calcula sobre la tabla entera y se reindexa a la lista de
 # clientes que toque, así que la cifra depende de esa lista: las del EDA están sobre los 307.511 de
 # la tabla cruda y la población de modelado son los 307.492 que deja la limpieza, el mismo desfase
-# que el bloque 0 declara con el 8,0729% frente al 8,0734%.
+# que la preparación declara con el 8,0729% frente al 8,0734%.
 PUERTA_CLIENTE = {
     "tabla entera (pipeline)": {
         "clientes con historico": 134_542,
@@ -1556,7 +1560,7 @@ def test_sobre_el_dato_real_cada_cliente_solo_da_lo_mismo_que_acompanado(dato_re
         )
 
 
-# --- la puerta del 3.6 contra el dato real ----------------------------------------------------
+# --- la puerta de las recencias del panel contra el dato real
 
 # Las del EDA sobre los 307.511 de la tabla cruda, más la población de modelado y la tabla entera.
 # Las banderas de trayectoria cuentan sus marcados, y sus no nulos son los evaluables.
@@ -1642,7 +1646,7 @@ def test_la_trayectoria_de_cliente_reproduce_las_tasas_del_eda(dato_real, client
     assert tasas.to_dict() == TASA_TRAYECTORIA_CLIENTE_EDA
 
 
-# --- la puerta del 3.7 contra el dato real ----------------------------------------------------
+# --- la puerta de la unión de mora contra el dato real
 
 # Sobre los clientes con historial de bureau, que es la población de medición de la unión, y la
 # asociación entre las dos fuentes sobre los que tienen panel, como la celda 60 del notebook. La del
@@ -1686,7 +1690,8 @@ CONCORDANCIA_CREDITO = {
 def bureau_real():
     """`bureau` entero y su agregado, con los cortes `medido` en su referencia del EDA.
 
-    La cola del conteo no tiene referencia y no toca la mora, así que va con los 18 del 2.3.
+    La cola del conteo no tiene referencia y no toca la mora, así que va con los 18 del refijado de
+    bureau.
     """
     bureau = load_table("bureau")
     medidos = [n for n in CORTES_BUREAU if parametro(n).procedencia == "medido"]
@@ -1756,7 +1761,7 @@ def test_la_concordancia_credito_a_credito_reproduce_la_del_eda(dato_real, burea
     assert medido == CONCORDANCIA_CREDITO
 
 
-# --- el 3.8, el denominador y la mora reciente contra el dato real -----------------------------
+# --- el 3.8, el denominador y la mora reciente contra el dato real
 
 # Los barridos de las celdas 56 y 61 del notebook, sobre los 307.511: el rank-biserial de
 # BB_PCT_MONTHS_DPD por mínimo de meses reportados, y la mora reciente absoluta por ventana, con sus
@@ -1860,7 +1865,7 @@ def test_contraste_de_la_ventana_de_mora_reciente(barrido_real):
     assert marcados == sorted(set(marcados))
 
 
-# --- el 3.9, la cola del conteo contra el dato real ---------------------------------------------
+# --- el 3.9, la cola del conteo contra el dato real
 
 # La celda 47 del notebook sobre los 307.511: la U por tramos de créditos con histórico (1 a 2, 3 a
 # 5, 6 a 10 y 11 a 21) y la cola de 22 o más de la celda 59
@@ -1914,7 +1919,7 @@ def test_sobre_el_split_la_cola_de_bb_empieza_en_18_creditos(dato_real):
     assert informe.index[informe.p99_mas_uno].tolist() == [22]
 
 
-# --- el 3.9, la ventana mínima y el orden de la trayectoria --------------------------------------
+# --- el 3.9, la ventana mínima y el orden de la trayectoria
 
 # Sobre los clientes de train con trayectoria evaluable, por ventana mínima: evaluables, y estables
 # frente a los que empeoran con sus n, la diferencia en pp y su p. Estable queda por encima en las
@@ -1957,7 +1962,7 @@ def test_contraste_de_la_ventana_minima_de_la_trayectoria(barrido_trayectoria):
         assert medido == esperado, k
 
 
-# --- 3.10, la receta remedida sobre train -------------------------------------------------------
+# --- 3.10, la receta remedida sobre train
 
 
 @sin_dato_real

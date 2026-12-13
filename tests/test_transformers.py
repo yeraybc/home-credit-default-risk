@@ -77,7 +77,7 @@ def frame():
     return pd.DataFrame(base)
 
 
-# --- la guarda que la desviación cero del dato real no puede dar -----------------------------
+# --- la guarda que la desviación cero del dato real no puede dar
 
 
 def test_el_limite_sale_del_percentil_del_fit_y_no_de_la_referencia_del_eda(frame):
@@ -118,7 +118,7 @@ def test_transform_no_reajusta_los_limites(frame):
     assert w.limites_ == antes
 
 
-# --- qué hace con los valores ----------------------------------------------------------------
+# --- qué hace con los valores
 
 
 def test_capa_por_arriba_y_no_toca_por_abajo(frame):
@@ -172,11 +172,11 @@ def test_el_n_de_ajuste_es_el_de_los_no_nulos(frame):
         assert n == int(frame[columna].notna().sum()), columna
 
 
-# --- las dos direcciones del contrato de columnas --------------------------------------------
+# --- las dos direcciones del contrato de columnas
 
 
 def test_el_fit_es_permisivo_con_columnas_ausentes(frame):
-    """A la API puede llegar un frame parcial; quien exige el esquema es la frontera."""
+    """Puede llegar un frame parcial; quien exige el esquema es la frontera."""
     parcial = frame.drop(columns=["OWN_CAR_AGE", "CNT_CHILDREN"])
     w = Winsorizador().fit(parcial)
     assert "OWN_CAR_AGE" not in w.limites_
@@ -208,7 +208,7 @@ def test_solo_capa_columnas_con_corte_declarado(frame):
     assert "AMT_CREDIT" in frame.columns and "AMT_CREDIT" not in CORTES_WINSOR
 
 
-# --- RatiosPosteriores, que existe por el orden y no por su contenido ------------------------
+# --- RatiosPosteriores, que existe por el orden y no por su contenido
 
 
 def test_los_dos_ratios_salen_de_la_columna_ya_winsorizada(frame):
@@ -302,7 +302,7 @@ def test_todo_denominador_posterior_es_una_columna_winsorizada():
         assert den in CORTES_WINSOR
 
 
-# --- los cortes salen del registro, no de literales -------------------------------------------
+# --- los cortes salen del registro, no de literales
 # Misma sonda que `consumidos_por_capa1` en test_application.py: se mira lo que el `fit` pide en
 # ejecución y no cómo está escrita la llamada. Sin esto, sustituir `valor("app_winsor_percentil")`
 # por un 0,99 a pelo deja los veinte tests en verde, que es justo el corte suelto que la regla de
@@ -338,7 +338,7 @@ def test_el_fit_no_consume_ningun_corte_reajustable(pedidos_del_fit):
         assert parametro(nombre).procedencia == "dominio", nombre
 
 
-# --- el registro se escribe fuera del fit -----------------------------------------------------
+# --- el registro se escribe fuera del fit
 # Los cinco registran de verdad, y lo que deshace la escritura es la fixture autouse
 # `restaurar_params` de conftest.py: sin ella dejarían los cortes fijados para todo lo que
 # corra después, y el rojo saldría en test_params.py y no aquí.
@@ -397,7 +397,7 @@ def test_todos_los_cortes_del_winsorizador_son_reajustables():
         assert parametro(corte).procedencia in REAJUSTABLES, corte
 
 
-# --- contrato de scikit-learn ----------------------------------------------------------------
+# --- contrato de scikit-learn
 
 
 def test_clone_mas_fit_reproduce_los_mismos_limites(frame):
@@ -443,7 +443,7 @@ def test_ida_y_vuelta_por_joblib_da_la_misma_salida(frame, tmp_path):
     pd.testing.assert_frame_equal(joblib.load(destino).transform(frame), w.transform(frame))
 
 
-# --- el informe de la puerta -----------------------------------------------------------------
+# --- el informe de la puerta
 
 
 def test_el_informe_declara_la_desviacion_contra_la_referencia(frame):
@@ -454,7 +454,7 @@ def test_el_informe_declara_la_desviacion_contra_la_referencia(frame):
     assert (inf["% desviación"].abs() > 0).all()
 
 
-# --- AgrupadorDeRaras, capa 2a ---------------------------------------------------------------
+# --- AgrupadorDeRaras, capa 2a
 # El mecanismo es uno solo, la puerta de rareza, y el fixture lo separa de lo único con lo que
 # podría confundirse: la tasa. Las dos raras tienen tasas opuestas y las dos grandes también, así
 # que cualquier reintroducción de una fusión por tasa sale del residual y se ve.
@@ -691,7 +691,7 @@ def test_las_raras_salen_de_la_particion_con_la_que_se_ajusta(categorico):
 
 
 def test_el_informe_declara_el_n_de_cada_categoria_absorbida(categorico):
-    """Es lo que el bloque 5 lee para saber de qué está hecho cada residual."""
+    """Es lo que la selección por IV lee para saber de qué está hecho cada residual."""
     X, y = categorico
     inf = informe_agrupamiento(AgrupadorDeRaras().fit(X, y))
 
@@ -701,11 +701,11 @@ def test_el_informe_declara_el_n_de_cada_categoria_absorbida(categorico):
     assert set(inf["residual"]) == {RESIDUAL}
 
 
-# --- WoEEncoder, capa 2b ---------------------------------------------------------------------
+# --- WoEEncoder, capa 2b
 # Aquí sí entra el TARGET al cálculo, así que ajustar fuera de train es fuga de etiqueta y no
 # solo de segundo orden. El fixture lleva un nivel sin ningún positivo a propósito: es el que
 # daría infinito sin suavizado, y es el caso que la tabla real no tiene hoy pero puede tener en
-# cualquier fold del CV del modelado.
+# cualquier fold de la validación cruzada.
 
 NIVEL_SIN_MALOS = "impoluto"
 
@@ -805,7 +805,7 @@ def test_transform_no_reajusta_la_tabla(organizacion):
 
 
 def test_el_nivel_no_visto_sale_a_cero(organizacion):
-    """La API va a recibir organizaciones nuevas y no puede reventar ni inventarles riesgo."""
+    """Pueden llegar organizaciones nuevas y no puede reventar ni inventarles riesgo."""
     X, y = organizacion
     e = WoEEncoder().fit(X, y)
 
@@ -968,7 +968,7 @@ def test_el_fixture_comparte_un_nivel_con_rareza_distinta(dos_columnas):
     assert (dos_columnas["otra"] == "compartido").sum() >= valor("n_min_categoria")
 
 
-# --- SelectorIV, capa 2b -----------------------------------------------------------------------
+# --- SelectorIV, capa 2b
 # El sintético trae, a propósito, un caso de cada clase que el punto tiene que distinguir: una
 # candidata con señal propia (se queda), una sin ella (sale), una protegida con IV bajo (se queda
 # igual), un grupo de dummies del OneHotEncoder (se lee reconstruido) y una candidata con
@@ -1097,8 +1097,8 @@ def test_el_grupo_ohe_se_lee_reconstruido_y_coincide_con_la_categorica_original(
 
 
 def test_con_presencia_el_iv_es_el_de_dentro_de_la_poblacion_y_no_el_marginal(matriz_seleccion):
-    """La lectura decidida en el 5.8: dentro de quien tiene la tabla, y no ponderada. El fixture
-    da una columna sin señal propia una vez dentro, pero cuyo marginal está inflado por la
+    """La lectura decidida en la selección final: dentro de quien tiene la tabla, y no ponderada. El
+    fixture da una columna sin señal propia una vez dentro, pero cuyo marginal está inflado por la
     diferencia de tasa entre quien tiene la tabla y quien no."""
     X, _, _, y_presencia, _ = matriz_seleccion
     marginal = calcular_iv(X["CON_PRESENCIA"], y_presencia)
@@ -1192,7 +1192,7 @@ def test_clone_mas_fit_reproduce_las_mismas_columnas(matriz_seleccion):
     assert copia.quedan_ == original.quedan_
 
 
-# --- perdedores del 5.7 y fuentes de presencia, condicionados dentro del fit ---------------------
+# --- perdedores de la redundancia entre tablas y fuentes de presencia, condicionados dentro del fit
 
 
 def _con_copia(matriz):
@@ -1212,7 +1212,7 @@ def test_un_perdedor_sale_por_redundante_si_su_ganadora_queda(matriz_seleccion):
     assert s.iv_["COPIA"] >= valor("min_iv"), "el fixture perdió la señal propia del perdedor"
     assert "SENAL" in s.quedan_
     assert "COPIA" not in s.quedan_
-    assert s.motivos_["COPIA"] == "redundante con SENAL en el 5.7"
+    assert s.motivos_["COPIA"] == "redundante con SENAL entre tablas"
 
 
 def test_un_perdedor_se_juzga_por_su_iv_si_su_ganadora_sale(matriz_seleccion):
