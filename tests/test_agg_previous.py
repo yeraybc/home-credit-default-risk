@@ -54,7 +54,8 @@ DIAS = valor("dias_por_anio")
 VENTANA = valor("prev_ventana_reciente_dias")
 SUELO_ANIOS = valor("suelo_anios_denominador")
 # Los `medido` los bloquea `valor()` hasta refijarlos sobre train: aquí se pasan con su referencia,
-# porque solo se prueba el cómputo. El adelanto y el plazo largo son `dominio` desde el 4.8.
+# porque solo se prueba el cómputo. El adelanto y el plazo largo son `dominio` desde el refijado de
+# previas.
 REFERENCIA = {
     n: parametro(n).valor_referencia for n in CORTES if parametro(n).procedencia == "medido"
 }
@@ -148,7 +149,8 @@ def rechazo(cliente, dias, tipo="New", motivo="HC", **campos):
 #    finalidad, que sale de los dos denominadores
 # 17 todo fantasma y sin finalidad: la calle es NaN y no 0
 # 18 dos filas de calle a las 23, una con finalidad urgente y otra sin finalidad (NaN, que la tabla
-#    no tiene y solo puede llegar por la API): la que no la declara no entra en el denominador, así
+#    no tiene y solo puede llegar en datos nuevos): la que no la declara no entra en el denominador,
+# así
 #    que los dos ratios siguen valiendo 1
 # 19 una finalidad informada y no urgente, a las 0: la proporción urgente vale 0 y no NaN
 # Y para las colas y el término de la interacción (recientes son las de los últimos doce meses):
@@ -643,9 +645,9 @@ def test_lectura_solo_vivas_sale_en_float64_venga_el_lote_en_el_tipo_que_venga(p
 
 
 def test_lectura_solo_vivas_del_5_6_da_50_y_no_100_en_el_mismo_cliente(prev):
-    """`lectura_solo_vivas()` no crea columna en la agregación: es la comparación del 5.6 contra
-    `PREV_FUTURE_DUE_MAX`, que el cliente 12 deja en 100. Idempotente sobre su propia salida,
-    como `limpiar_previous()`, de la que depende."""
+    """`lectura_solo_vivas()` no crea columna en la agregación: es la comparación del registro de
+    selección contra `PREV_FUTURE_DUE_MAX`, que el cliente 12 deja en 100. Idempotente sobre su
+    propia salida, como `limpiar_previous()`, de la que depende."""
     vivas = lectura_solo_vivas(prev)
     assert vivas.loc[12] == 50
     assert vivas.loc[12] != agregar(prev).loc[12, "PREV_FUTURE_DUE_MAX"]
@@ -785,7 +787,7 @@ def test_la_salida_tiene_el_esquema_declarado(prev):
 
 @pytest.mark.parametrize("tipo", ["int16", "float32", "float64"])
 def test_el_tipo_de_las_fechas_de_entrada_no_cambia_la_salida(prev, tipo):
-    """`load_table` las carga en float32 y un cliente suelto de la API llega en float64."""
+    """`load_table` las carga en float32 y un cliente suelto llega en float64."""
     convertido = agregar(prev.astype({"DAYS_DECISION": tipo}))
     pd.testing.assert_frame_equal(convertido, agregar(prev))
 
@@ -844,7 +846,7 @@ def test_no_muta_el_frame_de_entrada(prev):
 
 
 def test_un_estado_fuera_de_dominio_revienta_tambien_desde_la_agregacion(prev):
-    """La limpieza del 4.1 tiene llamante en producción: su guarda ya no es letra muerta."""
+    """La agregación llama a la limpieza de previas, así que su guarda se ejecuta de verdad."""
     roto = prev.assign(NAME_CONTRACT_STATUS="Approved")
     roto.loc[0, "NAME_CONTRACT_STATUS"] = "Cancelled"
     with pytest.raises(ValueError, match="NAME_CONTRACT_STATUS"):
@@ -865,7 +867,7 @@ def test_un_frame_vacio_da_un_agregado_vacio_con_el_mismo_esquema(prev, sin_tipo
 
 # Las dos listas van escritas a mano y no salen de la constante que prueban: derivadas de ella,
 # quitar una columna del contrato **reduce** los tests en vez de romperlos, y la mutación pasa. Ya
-# mordió dos veces, con la hora (4.6) y antes en el 4.3.
+# mordió dos veces, con la hora (la captación y finalidad) y antes en la familia del rechazo.
 NUMERICAS_ESPERADAS = [
     "DAYS_DECISION",
     "CNT_PAYMENT",
@@ -909,7 +911,7 @@ def test_una_columna_de_origen_ausente_revienta_con_su_nombre(prev, columna):
         agregar(prev.drop(columns=columna))
 
 
-# --- unir_previous ---------------------------------------------------------------------------
+# --- unir_previous
 
 
 def test_unir_conserva_filas_orden_e_indice_y_no_rellena(prev):
@@ -970,7 +972,7 @@ def test_las_poblaciones_son_exactamente_las_de_la_receta(prev):
             assert (unido.HAS_PREV_APPLICATION.eq(1) & ~dentro).any(), etiqueta
 
 
-# --- el 4.8, el refijado de las dos colas sobre train -----------------------------------------
+# --- el 4.8, el refijado de las dos colas sobre train
 
 
 def armar(grupos, filas_de):
@@ -1143,7 +1145,7 @@ def test_los_refijados_de_previous_limpian_por_dentro(ajustar):
         ajustar(prev, clientes, clientes)
 
 
-# --- el 4.8, el refijado de la sobreconcesion sobre train -------------------------------------
+# --- el 4.8, el refijado de la sobreconcesion sobre train
 
 
 def escenario_concesion(*grupos):
@@ -1257,7 +1259,7 @@ def test_el_cociente_de_concesion_deja_fuera_las_dos_cifras_a_cero():
     assert cociente.dtype == "float64"
 
 
-# --- el 4.8, el refijado de las finalidades urgentes sobre train -------------------------------
+# --- el 4.8, el refijado de las finalidades urgentes sobre train
 
 
 def escenario_finalidad(*grupos):
@@ -1381,9 +1383,9 @@ def test_la_finalidad_declarada_deja_fuera_el_nan_y_las_dos_etiquetas_de_no_decl
     assert finalidad_declarada(p).tolist() == [True, False, False, False, True]
 
 
-# --- la puerta contra el dato real -----------------------------------------------------------
+# --- la puerta contra el dato real
 
-# --- el 4.9, el barrido del mínimo de denominador ----------------------------------------------
+# --- el 4.9, el barrido del mínimo de denominador
 
 RECHAZADA = {"NAME_CONTRACT_STATUS": "Refused", "CODE_REJECT_REASON": "HC"}
 SIN_COMBINACION = {"PRODUCT_COMBINATION": np.nan}
@@ -1489,7 +1491,7 @@ def test_la_combinacion_definida_deja_fuera_solo_el_nan():
     assert combinacion_definida(p).tolist() == [True, False, True]
 
 
-# --- el 4.10, la recencia relativa -------------------------------------------------------------
+# --- el 4.10, la recencia relativa
 
 # Las seis lecturas a mano por cliente, con la ventana contada hacia atrás desde su última
 # solicitud. `salida` es que alguna de las del día más reciente esté rechazada, `rechazo` la
@@ -1535,7 +1537,7 @@ CONTRAPARTE_ABSOLUTA = {
 
 
 def relativas(prev, ventana=None):
-    """Las lecturas del 4.10 sobre el frame ya limpio.
+    """Las lecturas de la recencia relativa sobre el frame ya limpio.
 
     Sin `ventana` usa la relativa al fin de ventana del cliente, que es la del punto; con ella,
     la máscara que se le pase, para comprobar que reproduce lo que ya construye la agregación.
@@ -1558,7 +1560,8 @@ def test_cada_lectura_relativa_de_cada_cliente_es_la_calculada_a_mano(prev, clie
 
 
 def test_el_fixture_ejercita_cada_rama_de_la_recencia_relativa(prev):
-    """El guardián del 4.10: sin uno de estos casos su test pasa sin mirar lo que dice mirar."""
+    """El guardián de la recencia relativa: sin uno de estos casos su test pasa sin mirar lo que
+    dice mirar."""
     ultima = prev.DAYS_DECISION.eq(prev.groupby("SK_ID_CURR").DAYS_DECISION.transform("max"))
     estados = prev[ultima].groupby("SK_ID_CURR").NAME_CONTRACT_STATUS
     # el empate del día más reciente, con un estado de cada uno, y una salida en rechazo limpia
@@ -1695,7 +1698,7 @@ def test_la_redundancia_va_solo_en_la_fila_global():
 
 
 def test_la_bandera_declara_sus_marcados_y_la_continua_no():
-    """En las banderas la n son los marcados, la lección que el 2.3 dejó escrita."""
+    """En las banderas la n son los marcados, la lección que el refijado de bureau dejó escrita."""
     informe = informe_relativa(*GRUPOS_RELATIVA).xs("todos", level="estrato")
     salida = informe.loc[("PREV_EXIT_REFUSED_FLAG", "PREV_REFUSED_RATIO > 0")]
     assert salida["n"] == CLIENTES_RELATIVA and salida["n_marcados"] == 3 + 2 + 3 + 2
@@ -1835,8 +1838,9 @@ sin_dato_real = pytest.mark.skipif(
     reason="data/raw y el split no viajan con el repo",
 )
 
-# La puerta del bloque 4, sobre sus dos poblaciones: la tabla cruda, que es la del EDA, y la de
-# modelado, que es la del split. Los efectos remedidos sobre train van en su propio test (4.11).
+# La puerta de las previas, sobre sus dos poblaciones: la tabla cruda, que es la del EDA, y la de
+# modelado, que es la del split. Los efectos remedidos sobre train van en su propio test (la
+# remedición de previas).
 PUERTA = {
     "crudo": {
         "con previas": 291_057,
@@ -2061,7 +2065,7 @@ def test_sobre_el_dato_real_la_relacion_corta_y_activa_es_superaditiva(dato_real
         assert marcados.TARGET.mean() * 100 == pytest.approx(tasa[(False, 1)])
 
 
-# --- el 4.8 contra el dato real ----------------------------------------------------------------
+# --- el refijado de previas contra el dato real
 
 # El barrido de la celda 153 sobre los 307.511: por corte, marcados, cobertura en % de los que
 # tienen previas, y delta en pp. Los dos que el EDA registró son el 15 y el 4
@@ -2195,7 +2199,7 @@ def test_sobre_el_split_las_finalidades_urgentes_son_tres(dato_real):
     """Car repairs, Gasification y Payments, sobre los 28.564 de train, con Urgent needs a 0,15pp.
 
     Con el crudo la regla da lo mismo: son las tres que pasan los 2pp, y la cuarta se queda en
-    +1,93pp. El 4.11 remide el efecto con esta lista y no con la del EDA.
+    +1,93pp. La remedición de previas remide el efecto con esta lista y no con la del EDA.
     """
     split = cargar_split()
     informe = ajustar_finalidades_previous(dato_real[0], split, split)
@@ -2366,7 +2370,7 @@ def test_contraste_de_la_relacion_larga(dato_real):
     assert all(s > 0 for _, s in medido.values())
 
 
-# --- el 4.9, el barrido del mínimo de denominador sobre el dato real --------------------------
+# --- el 4.9, el barrido del mínimo de denominador sobre el dato real
 
 
 @sin_dato_real
@@ -2481,12 +2485,12 @@ def test_sobre_el_split_ninguna_proporcion_gana_con_un_minimo_de_denominador(dat
     )
 
 
-# --- el 4.10 contra el dato real --------------------------------------------------------------
+# --- la recencia relativa contra el dato real
 
 # La fila global del informe sobre los 232.793 clientes de train con previas, con los cuatro cortes
 # refijados: n, efecto de la lectura relativa (delta en pp la bandera, r_rb las continuas), efecto
-# de su contraparte absoluta y redundancia entre las dos. Es la definición recomputable que el 2.3
-# no dejó, y con ella la decisión: ninguna gana.
+# de su contraparte absoluta y redundancia entre las dos. Es la definición recomputable que el
+# refijado de bureau no dejó, y con ella la decisión: ninguna gana.
 RECENCIA_RELATIVA_TRAIN = {
     ("PREV_EXIT_REFUSED_FLAG", "PREV_REFUSED_RATIO > 0"): (232_793, 4.3999, 3.3084, 0.5915),
     ("PREV_EXIT_REFUSED_FLAG", "PREV_REFUSED_SCOFR_FLAG"): (232_793, 4.3999, 11.5758, 0.1865),
@@ -2528,7 +2532,7 @@ def test_sobre_el_split_ninguna_lectura_de_recencia_relativa_gana(dato_real):
     assert list(ganan.index) == [("PREV_COUNT_12M_REL", "PREV_COUNT_12M")]
 
 
-# --- el 4.11, la receta remedida sobre train ----------------------------------------------------
+# --- el 4.11, la receta remedida sobre train
 
 
 @sin_dato_real
@@ -2539,8 +2543,8 @@ def test_sobre_el_split_lo_provisional_de_previous_sigue_en_el_mismo_orden(dato_
     receta): como `BB_MANY_CREDITS_FLAG`, el cociente no compara nada y lo sostiene `mismo_orden`.
     `PREV_URGENT_PURPOSE_RATIO` remide con la lista refijada de tres y no con la del notebook, que
     tenía siete: su población, "con finalidad informada", sigue siendo la de la finalidad
-    declarada. Cae a 0,0216 frente al 0,0474 de la receta (el 4.9 midió 0,0470 con la lista del
-    EDA sobre train), sigue significativa y `mismo_orden` sale en False.
+    declarada. Cae a 0,0216 frente al 0,0474 de la receta (el barrido del denominador midió 0,0470
+    con la lista del EDA sobre train), sigue significativa y `mismo_orden` sale en False.
     """
     split = refijar_sobre_el_split(dato_real[0])
     train = split.loc[split.split.eq("train"), ["SK_ID_CURR", "TARGET"]]
@@ -2586,12 +2590,13 @@ def _delta_por_tramo(unido):
 
 @sin_dato_real
 def test_la_actividad_reciente_no_sobrevive_al_ritmo(dato_real):
-    """El pendiente del 4.7: la bandera se conserva solo como término de la interacción.
+    """El pendiente del ajuste de colas de previas: la bandera se conserva solo como término de la
+    interacción.
 
     Sobre la cruda reproduce la celda 173 (+0,05, -0,51, -0,91 y +0,77pp, con el primer tramo sin
     las dos clases). Sobre train, con los cuatro cortes refijados, ningún tramo llega al umbral de
     2pp y los signos siguen sin coincidir: el efecto propio de la bandera no sobrevive tampoco
-    aquí, así que se conserva por el otro motivo, ya cerrado en el 4.7.
+    aquí, así que se conserva por el otro motivo, ya cerrado en el ajuste de colas de previas.
     """
     prev, agregado, _ = dato_real
     crudo = load_table("application_train", usecols=["SK_ID_CURR", "TARGET"])

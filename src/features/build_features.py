@@ -108,8 +108,8 @@ MINIMOS_DENOMINADOR = (1, 2, 3, 5)
 
 # Los estratos de recencia de la última solicitud con los que el EDA controló la captación de
 # previous_application (5C.11), en días con signo y con el borde superior dentro. Son el control
-# obligatorio del 4.10: si una lectura relativa solo gana porque codifica "tu última solicitud es
-# reciente", dentro de estos estratos su ventaja desaparece.
+# obligatorio de la recencia relativa: si una lectura relativa solo gana porque codifica "tu última
+# solicitud es reciente", dentro de estos estratos su ventaja desaparece.
 ESTRATOS_RECENCIA_PREVIOUS: dict[str, tuple[float, float]] = {
     "hasta 6m": (-180, 0),
     "6 a 12m": (-365, -180),
@@ -117,11 +117,11 @@ ESTRATOS_RECENCIA_PREVIOUS: dict[str, tuple[float, float]] = {
     "mas de 24m": (-np.inf, -730),
 }
 
-# Las lecturas de recencia relativa del 4.10 con las contrapartes contra las que se comparan, todas
-# escritas antes de medir. La recencia del último rechazo y las tres de captación se miden contra su
-# propia versión absoluta; la salida en rechazo, contra las dos banderas de rechazo que ya existen;
-# y el conteo de la ventana propia, además de contra el absoluto, contra el ritmo, que es la vía por
-# la que puede ser la longitud de la relación con otro nombre.
+# Las lecturas de recencia relativa de la recencia relativa con las contrapartes contra las que se
+# comparan, todas escritas antes de medir. La recencia del último rechazo y las tres de captación se
+# miden contra su propia versión absoluta; la salida en rechazo, contra las dos banderas de rechazo
+# que ya existen; y el conteo de la ventana propia, además de contra el absoluto, contra el ritmo,
+# que es la vía por la que puede ser la longitud de la relación con otro nombre.
 LECTURAS_RECENCIA_RELATIVA: dict[str, tuple[str, ...]] = {
     "PREV_EXIT_REFUSED_FLAG": ("PREV_REFUSED_RATIO > 0", "PREV_REFUSED_SCOFR_FLAG"),
     "PREV_DAYS_SINCE_REFUSED_REL": ("PREV_DAYS_SINCE_REFUSED",),
@@ -165,7 +165,7 @@ def preparar_application(nombre: str = "application_train") -> pd.DataFrame:
     bloque edificio.
 
     Aquí es donde se exige el contrato de esquema, y no dentro de las features: sus piezas son
-    permisivas a propósito, porque a la API puede llegar un frame parcial, pero la matriz que
+    permisivas a propósito, porque puede llegar un frame parcial, pero la matriz que
     ve el modelo tiene que salir siempre de las mismas columnas de origen.
     """
     limpio = cargar_y_limpiar(nombre)
@@ -200,7 +200,7 @@ def _fijar_tipos(unido: pd.DataFrame, agregado: pd.DataFrame) -> pd.DataFrame:
 
     Es la frontera que construye la matriz la que exige el contrato de esquema, no cada pieza:
     `agregar_bureau()`, `agregar_bureau_balance()` y `agregar_previous()` siguen siendo
-    permisivas, porque a la API puede llegar un frame parcial. Sin este casteo el esquema
+    permisivas, porque puede llegar un frame parcial. Sin este casteo el esquema
     depende del lote: un cliente sin historial deja un conteo en float64 y uno con todos con
     historial lo deja en int64 o int8, el patrón 12 sobre la matriz de capa 1. Las `HAS_*` las
     crea cada `unir_*` en int8 y no se tocan aquí.
@@ -216,7 +216,7 @@ def ensamblar_auxiliares(
 
     Capa 1 pura: no estima nada, no mira al TARGET y el agregado de un cliente solo depende de
     sus propias filas, así que corre fuera del split y el mismo camino sirve para
-    `application_test` y para un cliente suelto de la API. Las tres tablas van crudas, cada
+    `application_test` y para un cliente suelto. Las tres tablas van crudas, cada
     agregación limpia lo suyo y es idempotente.
 
     Ninguna agregación recibe `cortes`: los ocho de `CORTES_AUXILIARES` se leen de `params.py`,
@@ -387,9 +387,9 @@ def ajustar_cola_bb(
     sobre los clientes de train con histórico. El 22 del EDA era el p99 más uno, y queda marcado en
     el informe como contraste, medido sobre la misma población.
 
-    Va fuera del `Pipeline` por lo mismo que los de bureau, así que en el CV del modelado cada fold
-    usa el corte elegido sobre todo el 80%. Es más inestable que la cola de bureau: en 15 folds sale
-    de 15 a 22, con 18 en seis y 17 en otros seis.
+    Va fuera del `Pipeline` por lo mismo que los de bureau, así que en la validación cruzada cada
+    fold usa el corte elegido sobre todo el 80%. Es más inestable que la cola de bureau: en 15 folds
+    sale de 15 a 22, con 18 en seis y 17 en otros seis.
     """
     creditos = puente[puente.index.isin(bb["SK_ID_BUREAU"].unique())]
     entrenamiento = solo_train(base, split).set_index("SK_ID_CURR")["TARGET"]
@@ -426,10 +426,10 @@ def ajustar_cola_previous(
     Sobre train el barrido entero baja el corte a 11, que en la rejilla del EDA se quedaba a
     +1,91pp y aquí llega a +2,04pp.
 
-    Va fuera del `Pipeline` por lo mismo que los de bureau, así que en el CV del modelado cada fold
-    usa el corte elegido sobre todo el 80%. En 15 folds sale 11 en 10 de 15, con 10, 12 y 13 en los
-    otros cinco; midiendo sobre la parte de validación, que son cinco veces menos clientes, se abre
-    de 9 a 25.
+    Va fuera del `Pipeline` por lo mismo que los de bureau, así que en la validación cruzada cada
+    fold usa el corte elegido sobre todo el 80%. En 15 folds sale 11 en 10 de 15, con 10, 12 y 13 en
+    los otros cinco; midiendo sobre la parte de validación, que son cinco veces menos clientes, se
+    abre de 9 a 25.
     """
     filas = _previous_de_train(prev, base, split)
     clientes = filas.groupby("SK_ID_CURR")["TARGET"].agg(n="size", target="first")
@@ -490,7 +490,7 @@ def ajustar_sobreconcesion_previous(
     y 0,1200), así que la rejilla del EDA decide el valor, como en el tramo de bureau.
 
     Es el más estable de los seis: sale 1,1 en los 15 folds, tanto midiendo sobre la parte de
-    entrenamiento como sobre la de validación, y en el CV del modelado cada fold usa el elegido
+    entrenamiento como sobre la de validación, y en la validación cruzada cada fold usa el elegido
     sobre todo el 80%, como los de bureau.
 
     Devuelve el barrido, n, r_rb y delta de la bandera por corte con el elegido marcado.
@@ -539,8 +539,9 @@ def ajustar_finalidades_previous(
 
     Sobre train salen tres, Gasification, Car repairs y Payments on other loans. **`Urgent needs`
     queda fuera**, con +1,85pp en train y +1,93pp en el crudo, y con ella `Building a house or an
-    annex`: la lista del EDA tenía cinco. Decidido con el usuario al ver la cifra. La regla es
-    más estricta que la del EDA a propósito, y el 4.11 remide el efecto con la lista refijada.
+    annex`: la lista del EDA tenía cinco. Decidido al ver la cifra. La regla es
+    más estricta que la del EDA a propósito, y la remedición de previas remide el efecto con la
+    lista refijada.
 
     **Es la lista menos estable de las seis.** En 15 folds sobre la parte de entrenamiento, Car
     repairs entra en 15, Gasification y Payments en 14 y Urgent needs en 6; la lista exacta se
@@ -584,7 +585,7 @@ def refijar_cortes_auxiliares(
     """Corre sobre train los siete refijados de las auxiliares y devuelve sus informes por nombre.
 
     Las tres tablas van crudas, cada refijado limpia lo suyo, y el puente sale del mismo `bureau`.
-    Fija los ocho de `CORTES_AUXILIARES`, que `guardar_cortes()` persiste para la API.
+    Fija los ocho de `CORTES_AUXILIARES`, que `guardar_cortes()` persiste para reutilizarlos.
     """
     puente = puente_credito_cliente(bureau)
     return {
@@ -658,8 +659,8 @@ def cargar_cortes(
 ) -> None:
     """Lee `cortes.json` y fija los ocho cortes con `fijar_operativo()`.
 
-    Revienta si la huella del split no casa con la que guardó el fichero: es lo que impide que la
-    API, o un proceso nuevo, aplique cortes medidos sobre una partición distinta. Revienta también
+    Revienta si la huella del split no casa con la que guardó el fichero: es lo que impide que
+    un proceso nuevo aplique cortes medidos sobre una partición distinta. Revienta también
     si el fichero no trae exactamente los ocho de `CORTES_AUXILIARES`, ni de más ni de menos.
     """
     ruta_origen = origen or _destino_cortes()
@@ -703,7 +704,8 @@ def informe_denominador_previous(
     Cada proporción se cuenta sobre su propio denominador y no sobre el de solicitudes, y lo que
     decide es la señal **dentro del grupo que el mínimo deja fuera**: exigir denominador sube
     siempre el efecto, porque selecciona población. Solo informa, no fija nada: sobre train ninguna
-    de las seis lleva mínimo, y las tres medias de importes quedan fuera por el criterio del 2.3.
+    de las seis lleva mínimo, y las tres medias de importes quedan fuera por el criterio del
+    refijado de bureau.
 
     Una fila por proporción y mínimo, sobre los clientes de train con la proporción construida:
     n y r_rb de los que quedan, n de los que se quedan fuera y su r_rb y su p. Cuando el grupo
@@ -760,7 +762,8 @@ def lecturas_relativas_previous(
     las columnas que construye `agregar_previous()`, y eso lo fija un test, que es lo que impide
     que la relativa y la absoluta se separen por una diferencia de escritura.
 
-    Ninguna se guarda en la matriz: el 4.10 es exploratorio y solo construye lo que gane.
+    Ninguna se guarda en la matriz: la recencia relativa es exploratorio y solo construye lo que
+    gane.
     """
     cliente = filas["SK_ID_CURR"]
     fin = fin_de_ventana(filas)
@@ -798,7 +801,8 @@ def informe_recencia_relativa_previous(
     split: pd.DataFrame | None = None,
     cortes: dict[str, float] | None = None,
 ) -> pd.DataFrame:
-    """Mide las seis lecturas de recencia relativa del 4.10 contra sus contrapartes absolutas.
+    """Mide las seis lecturas de recencia relativa de la recencia relativa contra sus contrapartes
+    absolutas.
 
     El pendiente 6 de la auditoría transversal: en `bureau_balance` la recencia contra el fin de
     ventana propio ganó a la absoluta, y aquí el fin de ventana de cada cliente es su última
@@ -972,10 +976,11 @@ NOMBRE_FICHERO_PIPELINE = "pipeline_features.joblib"
 # población de modelado, ya fijada en la puerta de su bloque. Entre las dos solo median los 19 que
 # quita la limpieza, salvo donde la nota dice otra cosa. Sin cifra del EDA, la medida es del
 # pipeline. La cobertura completa y parcial de bureau_balance no está: necesita el puente, y su
-# puerta (el 3.5) ya la fija sobre las dos poblaciones. Los positivos y el % de default tampoco:
-# son cifras medidas contra el TARGET (`test_ninguna_cifra_medida_contra_el_target_vive_en_src`
-# las tiene en su lista cerrada) y esa puerta ya está cubierta con datos reales en
-# `test_build_features.py` y `test_split.py`, así que no hace falta duplicarla aquí.
+# puerta (la agregación del panel por cliente) ya la fija sobre las dos poblaciones. Los positivos y
+# el % de default tampoco: son cifras medidas contra el TARGET
+# (`test_ninguna_cifra_medida_contra_el_target_vive_en_src` las tiene en su lista cerrada) y esa
+# puerta ya está cubierta con datos reales en `test_build_features.py` y `test_split.py`, así que no
+# hace falta duplicarla aquí.
 #
 # Las 20 filas están transcritas a mano de los `PUERTA`/`PUERTA_CLIENTE` de
 # `test_agg_bureau.py`, `test_agg_bureau_balance.py`, `test_agg_previous.py` y
@@ -1007,7 +1012,7 @@ ANCLAJES: tuple[tuple[str, str, float | None, float, str], ...] = (
         "candidatas que llegan a min_iv",
         None,
         9,
-        "de 41; BUREAU_CLOSED_COUNT llega y sale por su par del 5.7",
+        "de 41; BUREAU_CLOSED_COUNT llega y sale por su par de la redundancia entre tablas",
     ),
     ("ensamblado", "candidatas en la banda de revisión", None, 6, ""),
 )
@@ -1156,7 +1161,7 @@ def construir_artefactos(
         frame[[target_col]].set_axis(indice).to_parquet(rutas[f"y_{parte}"])
     registro.to_csv(rutas["seleccion"])
     joblib.dump(pipeline, rutas["pipeline"])
-    logger.info("artefactos del 5.9 escritos en %s y %s", dir_datos, dir_modelos)
+    logger.info("artefactos escritos en %s y %s", dir_datos, dir_modelos)
     return rutas, informe_reconciliacion(base, ensamblada, pipeline, registro)
 
 

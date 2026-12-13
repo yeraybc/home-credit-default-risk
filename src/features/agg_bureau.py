@@ -3,7 +3,7 @@
 Traslada el `groupby("SK_ID_CURR").agg(...)` del notebook 02 (la celda 88 cuando se escribió).
 Es capa 1 porque no estima nada, no mira al TARGET y **el agregado de un cliente solo depende de
 sus propias filas**: se calcula una vez sobre bureau entero y se reindexa con `unir_bureau()` a la
-lista de clientes que toque, sea train, valid, `application_test` o un cliente suelto en la API.
+lista de clientes que toque, sea train, valid, `application_test` o un cliente suelto.
 Por eso es función pura y no transformer, y queda fuera del `Pipeline`.
 
 Tres diferencias con el notebook, las tres de la regla de NaN de la capa 1:
@@ -56,8 +56,8 @@ COLUMNAS_ORIGEN: tuple[str, ...] = ("SK_ID_CURR", *CATEGORICAS_ORIGEN, *NUMERICA
 # Los cortes que lleva dentro alguna feature de la tabla, del mismo registro que usa `params.py`.
 CORTES = tuple(sorted({c for cortes in CORTES_POR_FEATURE["bureau"].values() for c in cortes}))
 
-# Lo que la agregación añade y la receta no tiene, con su motivo. Es la lista que el bloque 5
-# tiene que repartir en buckets; su efecto sobre train se midió en el 2.3, sin receta con la que
+# Lo que la agregación añade y la receta no tiene, con su motivo. Es la lista que la selección por
+# IV tiene que repartir en buckets; su efecto sobre train se midió en el 2.3, sin receta con la que
 # compararlo.
 COLUMNAS_SIN_RECETA: dict[str, str] = {
     "BUREAU_HAS_FOREIGN_CURRENCY": (

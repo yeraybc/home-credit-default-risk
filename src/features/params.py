@@ -5,7 +5,7 @@ reestimarlo sobre el split de entrenamiento o si es una constante que se queda c
 
 Frontera con config.yaml, declarada para que no vuelva a haber un mismo control con dos
 valores en dos ficheros: **config.yaml lleva infraestructura** (rutas, semilla y proporción
-de la partición, nombres de columna, servicio, monitorización y mlflow) y **este módulo lleva
+de la partición, nombres de columna) y **este módulo lleva
 los cortes de modelado**, que son los que tienen procedencia y los que pueden necesitar
 reajuste. La prueba para decidir dónde va algo es si tiene una procedencia del EDA: si la
 tiene, va aquí.
@@ -14,7 +14,7 @@ Tres claves se migraron desde config.yaml al aplicar esa frontera, y una se elim
 
 - `correlation_threshold` valía 0,95 mientras `redundancia_pearson` vale 0,70. Son el mismo
   control con dos valores, el patrón que en bureau dejó 52.500 en un sitio y 52.497 en otro.
-  Gana 0,70, que es el umbral que usan las tres recetas y `metodologia-estadistica` 8.4; el
+  Gana 0,70, que es el umbral que usan las tres recetas y criterio estadístico del EDA; el
   0,95 era andamiaje del arranque del proyecto, anterior al EDA.
 - `min_iv` y `n_bins_max` pasan aquí porque son cortes de modelado con procedencia.
 - `missing_threshold` (0,60) se **elimina sin migrar**: el EDA refutó la regla de umbral único
@@ -92,10 +92,11 @@ PARAMS: dict[str, Parametro] = {
         2.0,
         "dominio",
         "delta mínimo en puntos porcentuales para que una bandera sea relevante",
-        "metodologia-estadistica 8.4",
+        "criterio estadístico del EDA",
     ),
-    # Declarado en el 5.4 con los r_rb de train ya vistos: el 2.3, el 3.10 y el 4.11 los remidieron,
-    # y la propuesta del 5.4 midió las 39 continuas provisionales de las tres recetas sobre los
+    # Declarado en el método del IV con los r_rb de train ya vistos: el 2.3, la remedición del panel
+    # y la remedición de previas los remidieron, y la propuesta del método del IV midió las 39
+    # continuas provisionales de las tres recetas sobre los
     # 245.993 de train.
     # El 0,02 cae en su hueco, entre 0,0121 y 0,0216, y deja cuatro debajo (BB_STATUS_WORST,
     # BB_N_CREDITS_WBAL, BUREAU_LOAN_COUNT y BUREAU_CREDIT_TYPE_NUNIQUE). No descarta por sí solo:
@@ -113,7 +114,7 @@ PARAMS: dict[str, Parametro] = {
         "dominio",
         "error de tipo I de cada familia de contrastes, que Bonferroni reparte entre los "
         "contrastes emitidos con alfa_bonferroni()",
-        "metodologia-estadistica 8.1 y auditoría transversal, pendiente 3",
+        "criterio estadístico del EDA y auditoría transversal, pendiente 3",
     ),
     "n_min_categoria": Parametro(
         100,
@@ -138,8 +139,8 @@ PARAMS: dict[str, Parametro] = {
     # 7 impagos.
     #
     # Aparte de eso, impide el log de cero. Sobre train hoy ningún nivel de ORGANIZATION_TYPE se
-    # queda sin positivos ni sin negativos, pero sí puede pasar en un fold del CV del modelado o
-    # en lo que llegue a la API.
+    # queda sin positivos ni sin negativos, pero sí puede pasar en un fold de la validación cruzada
+    # o en datos nuevos.
     "suavizado_woe": Parametro(
         20,
         "dominio",
@@ -148,32 +149,33 @@ PARAMS: dict[str, Parametro] = {
         "evidencia propia converja al comportamiento medio en vez de a su propio azar",
         "convención de suavizado bayesiano de WoE",
     ),
-    # Sin mínimo transversal de denominador, decidido en el 4.9 con el usuario: el pendiente 1 de
-    # la auditoría transversal se cierra por tabla y no con un número. Los denominadores tienen
-    # unidades distintas (meses reportados, créditos y solicitudes) y cada tabla decide el suyo:
-    # bureau, sin mínimo (2.3); bureau_balance, `bb_min_meses_reportados`, de dominio; y
-    # previous_application, sin mínimo en ninguna de sus seis proporciones de conteos, medido sobre
-    # train con `informe_denominador_previous()`. Con el de dos el grupo que queda fuera separa con
-    # significación en cuatro (r_rb de 0,0227 a 0,0569 en la calle, la hora, el acompañante y la
-    # sobreconcesión); en el rechazo y en la finalidad urgente no llega (p de 0,065 y 0,083), pero
-    # el mínimo mandaría a la mediana al 18% y al 67% de los clientes, y con 3 y 5 el grupo
-    # excluido separa en las seis. El del rechazo, con su motivo, está al final de este registro.
+    # Sin mínimo transversal de denominador, decidido en el barrido del denominador:
+    # el pendiente 1 de la auditoría transversal se cierra por tabla y no con un número. Los
+    # denominadores tienen unidades distintas (meses reportados, créditos y solicitudes) y cada
+    # tabla decide el suyo: bureau, sin mínimo (el refijado de bureau); bureau_balance,
+    # `bb_min_meses_reportados`, de dominio; y previous_application, sin mínimo en ninguna de sus
+    # seis proporciones de conteos, medido sobre train con `informe_denominador_previous()`. Con el
+    # de dos el grupo que queda fuera separa con significación en cuatro (r_rb de 0,0227 a 0,0569 en
+    # la calle, la hora, el acompañante y la sobreconcesión); en el rechazo y en la finalidad
+    # urgente no llega (p de 0,065 y 0,083), pero el mínimo mandaría a la mediana al 18% y al 67% de
+    # los clientes, y con 3 y 5 el grupo excluido separa en las seis. El del rechazo, con su motivo,
+    # está al final de este registro.
     "remedicion_factor_max": Parametro(
         2.0,
         "dominio",
         "veces que el efecto remedido sobre train puede alejarse del de la receta, por arriba o "
         "por abajo, para seguir en el mismo orden de magnitud; lo que sale se revisa, no se "
         "descarta, que la decisión es del IV",
-        "puerta del bloque 2 en fase3-pipeline, criterio del punto 2.3",
+        "criterio del refijado de bureau",
     ),
     "redundancia_pearson": Parametro(
         0.70,
         "dominio",
         "umbral de multicolinealidad entre magnitudes",
-        "metodologia-estadistica 8.4",
+        "criterio estadístico del EDA",
     ),
     "redundancia_cramer": Parametro(
-        0.50, "dominio", "umbral de redundancia entre banderas", "metodologia-estadistica 8.4"
+        0.50, "dominio", "umbral de redundancia entre banderas", "criterio estadístico del EDA"
     ),
     "banda_revision_pearson": Parametro(
         0.60,
@@ -193,7 +195,8 @@ PARAMS: dict[str, Parametro] = {
             "la receta de bureau lo deja pendiente de refijar sobre el split. Al no ser un "
             "corte medido no se refija, pero el contraste se mantiene como control: medir "
             "BUREAU_CREDITS_PER_YEAR con varios suelos y comprobar que el gradiente monótono "
-            "del 6,12% al 16,15% no depende de este valor. En bureau, ejecutado en el 2.3 y "
+            "del 6,12% al 16,15% no depende de este valor. En bureau, ejecutado en el refijado "
+            "de bureau y "
             "fijado en test_contraste_del_suelo_de_medio_anio: monótono con 0,25, 0,5 y 1 año"
         ),
     ),
@@ -205,20 +208,21 @@ PARAMS: dict[str, Parametro] = {
         "estándar de credit scoring, no un corte estimado sobre este dataset",
         "glosario-tecnico, escala de IV",
     ),
-    # la banda del IV es informativa (5.8): no mueve el corte de `min_iv`, marca lo que queda cerca
-    # para que el registro de selección diga en cuántos folds se sostiene la decisión
+    # la banda del IV es informativa (la selección final): no mueve el corte de `min_iv`, marca lo
+    # que queda cerca para que el registro de selección diga en cuántos folds se sostiene la
+    # decisión
     "banda_revision_iv_suelo": Parametro(
         0.015,
         "dominio",
         "suelo de la banda de revisión del IV: por debajo de min_iv y hasta aquí, la decisión se "
         "mira por folds antes de darla por firme",
-        "auditoría del 5.4 y el 5.5, decidido con el usuario en el 5.8",
+        "auditoría del método del IV y el 5.5, decidido en la selección final",
     ),
     "banda_revision_iv_techo": Parametro(
         0.025,
         "dominio",
         "techo de la banda de revisión del IV, simétrico al suelo alrededor de min_iv",
-        "auditoría del 5.4 y el 5.5, decidido con el usuario en el 5.8",
+        "auditoría del método del IV y el 5.5, decidido en la selección final",
     ),
     "n_bins_max": Parametro(
         10,
@@ -230,7 +234,8 @@ PARAMS: dict[str, Parametro] = {
         0.20,
         "dominio",
         "Pearson mínimo contra EXT_SOURCE_3 para que una columna de bureau o bureau_balance "
-        "tenga que demostrar IV incremental antes de conservarse (5.6). El EDA llamó solape a "
+        "tenga que demostrar IV incremental antes de conservarse (el registro de selección). El "
+        "EDA llamó solape a "
         "partir de 0,212 (BUREAU_DEBT_CREDIT_RATIO) y la mora quedó en 0,025 o menos: 0,20 "
         "separa las dos familias sin cortar ninguna a la mitad",
         "eda-bureau, historial-auditorias; eda-bureau-balance 5B.5",
@@ -240,7 +245,7 @@ PARAMS: dict[str, Parametro] = {
     # las eligió con ese criterio ("pedir fuera de horario puede señalar un perfil distinto") y su
     # efecto medido es flojo, 8,490%, 7,720% y 8,026% sobre train, o sea 0,77pp de recorrido
     # frente a los 2pp del umbral de banderas. Quien decida si la franja se queda es el IV del
-    # bloque 5, con su medida delante, no estos tres números.
+    # selección por IV, con su medida delante, no estos tres números.
     "app_hora_inicio_manana": Parametro(
         6, "dominio", "hora a la que empieza la franja de mañana", "eda-application-train 3.x"
     ),
@@ -254,7 +259,7 @@ PARAMS: dict[str, Parametro] = {
         "eda-application-train 3.x",
     ),
     # Suelo de varianza del filtro final. Cero significa que solo caen las constantes, que es lo
-    # que se quiere: la selección de verdad la hace el IV del bloque 5. Se declara en vez de
+    # que se quiere: la selección de verdad la hace el IV. Se declara en vez de
     # dejarlo al defecto implícito de la librería para que subirlo sea una decisión visible, y
     # porque con el suelo a cero la exclusión de FLAG_DOCUMENT_3 y 6 que pide el plan es inocua.
     "app_umbral_varianza": Parametro(
@@ -262,7 +267,7 @@ PARAMS: dict[str, Parametro] = {
         "dominio",
         "varianza por debajo de la cual una columna sale de la matriz; a cero solo elimina "
         "constantes, que es una red contra el fold que deja una bandera sin variación",
-        "convención, la selección por señal es del bloque 5",
+        "convención, la selección por señal es de la selección por IV",
     ),
     # application_train: validez de dominio, constantes fijas
     # el EDA lo declaraba como criterio de dominio ("por encima de 64 años no es un activo
@@ -353,7 +358,7 @@ PARAMS: dict[str, Parametro] = {
         "dominio",
         "por encima el importe es error de captura y pasa a NaN, aunque la cola tenga señal, "
         "porque entra crudo en las sumas de cliente",
-        "metodologia-estadistica 8.2",
+        "criterio estadístico del EDA",
     ),
     "bureau_cuota_max": Parametro(
         10_000_000,
@@ -390,7 +395,8 @@ PARAMS: dict[str, Parametro] = {
             "comprobar sobre el split que la tasa baja con la antigüedad de la última "
             "actualización y que el delta de BUREAU_DAYS_CREDIT_UPDATE_FLAG es positivo con "
             "cualquier ventana de 90 a 730 días, o sea que la señal no depende de este valor. "
-            "Ejecutado en el 2.3 y fijado en test_contraste_de_la_ventana_de_actualizacion"
+            "Ejecutado en el refijado de bureau y fijado en "
+            "test_contraste_de_la_ventana_de_actualizacion"
         ),
     ),
     # bureau: cortes medidos
@@ -410,12 +416,12 @@ PARAMS: dict[str, Parametro] = {
         "cuyo delta cruza umbral_flags_pp",
         "auditoría transversal, pendiente 5",
     ),
-    # bureau_balance. Los dos primeros son dominio desde el 3.8 y por la razón de los 180 días de
-    # bureau: el barrido del EDA no tiene pico. El r_rb del porcentaje sube con el mínimo (0,0981
-    # con 1 mes a 0,1129 con 12), así que un máximo se iría al corte más alto por selección de
-    # población, y el 6 responde a que con uno o dos meses el ratio vale 0 o 1 por ruido de reporte.
-    # El delta de la mora reciente baja con la ventana (+5,25pp con 3 a +4,31pp con 12) con z casi
-    # plana, y el 6 quedó como compromiso.
+    # bureau_balance. Los dos primeros son dominio desde el refijado del panel y por la razón de los
+    # 180 días de bureau: el barrido del EDA no tiene pico. El r_rb del porcentaje sube con el
+    # mínimo (0,0981 con 1 mes a 0,1129 con 12), así que un máximo se iría al corte más alto por
+    # selección de población, y el 6 responde a que con uno o dos meses el ratio vale 0 o 1 por
+    # ruido de reporte. El delta de la mora reciente baja con la ventana (+5,25pp con 3 a +4,31pp
+    # con 12) con z casi plana, y el 6 quedó como compromiso.
     "bb_min_meses_reportados": Parametro(
         6,
         "dominio",
@@ -424,7 +430,8 @@ PARAMS: dict[str, Parametro] = {
         contraste_pendiente=(
             "comprobar sobre el split que BB_PCT_MONTHS_DPD separa el default con un mínimo de 1, "
             "3, 6 y 12 meses reportados, con efectos dentro de remedicion_factor_max entre sí, o "
-            "sea que la señal no depende de este valor. Ejecutado en el 3.8 y fijado en "
+            "sea que la señal no depende de este valor. Ejecutado en el refijado del panel y "
+            "fijado en "
             "test_contraste_del_denominador_minimo"
         ),
     ),
@@ -437,12 +444,13 @@ PARAMS: dict[str, Parametro] = {
         contraste_pendiente=(
             "comprobar sobre el split que BB_RECENT_DPD_FLAG_REL cruza umbral_flags_pp con "
             "ventanas de 3, 6 y 12 meses, o sea que la señal no depende de este valor. Ejecutado "
-            "en el 3.8 y fijado en test_contraste_de_la_ventana_de_mora_reciente"
+            "en el refijado del panel y fijado en test_contraste_de_la_ventana_de_mora_reciente"
         ),
     ),
     # bureau_balance: cortes medidos
-    # El 22 es el p99 más uno del EDA sobre los 307.511. Desde el 3.9 se refija con el criterio de
-    # bureau_count_cola: sobre los 73.767 clientes de train con histórico sale 18, con +2,51pp y
+    # El 22 es el p99 más uno del EDA sobre los 307.511. Desde el ajuste de la cola del panel se
+    # refija con el criterio de bureau_count_cola: sobre los 73.767 clientes de train con histórico
+    # sale 18, con +2,51pp y
     # 1.653 marcados (17 se queda en +1,92pp), y el p99 más uno daría 22 con +3,39pp y 574.
     "bb_many_credits_corte": Parametro(
         22,
@@ -462,7 +470,8 @@ PARAMS: dict[str, Parametro] = {
         contraste_pendiente=(
             "comprobar sobre el split que el orden de la trayectoria a nivel cliente (sin mora, "
             "mejora, empeora y estable) no depende de la ventana mínima, o sea que la señal no "
-            "depende de este valor. Ejecutado en el 3.9 con 4, 6, 9 y 12 meses y fijado en "
+            "depende de este valor. Ejecutado en el ajuste de la cola del panel con 4, 6, 9 y 12 "
+            "meses y fijado en "
             "test_contraste_de_la_ventana_minima_de_la_trayectoria"
         ),
     ),
@@ -477,7 +486,7 @@ PARAMS: dict[str, Parametro] = {
         "notebook 04 celda 121",
         contraste_pendiente=(
             "comprobar sobre el split que la actividad reciente separa el default con ventanas "
-            "de 6, 12 y 24 meses. Ejecutado en el 4.8 y fijado en "
+            "de 6, 12 y 24 meses. Ejecutado en el refijado de previas y fijado en "
             "test_contraste_de_la_ventana_reciente: el conteo separa con las tres, pero su "
             "magnitud crece con la ventana y la cola de 4 solo cruza umbral_flags_pp desde los "
             "12 meses, así que la ventana es una convención y no un valor libre"
@@ -494,11 +503,13 @@ PARAMS: dict[str, Parametro] = {
         contraste_pendiente=(
             "comprobar sobre el split que PREV_EARLY_HOUR_RATIO separa el default con la franja "
             "hasta las 7, las 8 y las 9, con efectos dentro de remedicion_factor_max entre sí, o "
-            "sea que la señal no depende de este valor. Ejecutado en el 4.8 y fijado en "
+            "sea que la señal no depende de este valor. Ejecutado en el refijado de previas y "
+            "fijado en "
             "test_contraste_de_la_hora_temprana"
         ),
     ),
-    # Dominio y no medido, decidido en el 4.7: es un borde de la rejilla descriptiva de la celda
+    # Dominio y no medido, decidido en el ajuste de colas de previas: es un borde de la rejilla
+    # descriptiva de la celda
     # 121 (0, 1, 2, 4, 6 y 8 años), que parte la cartera casi por la mitad, y no salió de un
     # barrido. Sobre train completo la superaditividad con 2 a 6 años es +2,86, +1,99, +1,61,
     # +1,78 y +1,73pp: positiva con cualquiera, y el 4 es casi la más baja. El borde entra
@@ -511,18 +522,20 @@ PARAMS: dict[str, Parametro] = {
         contraste_pendiente=(
             "comprobar sobre el split que la relación corta con actividad alta sigue siendo "
             "superaditiva con 3, 4 y 5 años, o sea que PREV_RELACION_CORTA_ACTIVA no depende de "
-            "este valor. Ejecutado en el 4.8 y fijado en test_contraste_de_la_relacion_larga"
+            "este valor. Ejecutado en el refijado de previas y fijado en "
+            "test_contraste_de_la_relacion_larga"
         ),
     ),
     # previous_application: cortes medidos
-    # Medido y no dominio, decidido en el 4.6 con auditoria-fuga-datos: la lista se escribe como
+    # Medido y no dominio, decidido en la captación y finalidad: la lista se escribe como
     # liquidez urgente, pero sus cinco finalidades con al menos 100 solicitudes son exactamente las
     # cinco primeras de la tabla ordenada por tasa de default (celda 92), y el corte cae justo
     # después: Medicine (13,42%) y Repairs (13,00%) van sexta y séptima y se quedan fuera. Las otras
     # dos no llegan a las 100 solicitudes de train (13 y 23; sobre la tabla entera, 15 y 25).
-    # Refijada en el 4.8 con n de 100 o más y +2pp sobre la global de las declaradas: sale Car
-    # repairs, Gasification y Payments on other loans sobre 28.564 clientes. Urgent needs se queda
-    # fuera con +1,85pp en train (+1,93pp en el crudo), y con ella Building a house or an annex
+    # Refijada en el refijado de previas con n de 100 o más y +2pp sobre la global de las
+    # declaradas: sale Car repairs, Gasification y Payments on other loans sobre 28.564 clientes.
+    # Urgent needs se queda fuera con +1,85pp en train (+1,93pp en el crudo), y con ella Building a
+    # house or an annex
     "prev_finalidades_urgentes": Parametro(
         (
             "Refusal to name the goal",
@@ -553,7 +566,7 @@ PARAMS: dict[str, Parametro] = {
         "término de la interacción con la longitud de relación",
         "notebook 04 celda 153",
     ),
-    # Dominio y no medido, decidido en el 4.8 con el usuario: el año es la convención y el barrido
+    # Dominio y no medido, decidido en el refijado de previas: el año es la convención y el barrido
     # no tiene pico. Sobre los 214.134 clientes de train con operación terminada el delta de la
     # bandera sube casi continuo con el corte (+1,06pp con 180 días, +1,83pp con 270, +2,26pp con
     # 365, +3,00pp con 730) y baja a +2,87pp con 1.095. El primer cruce de los 2pp depende de la
@@ -567,11 +580,12 @@ PARAMS: dict[str, Parametro] = {
         contraste_pendiente=(
             "comprobar sobre el split que PREV_EARLY_SETTLED_FLAG cruza umbral_flags_pp con 365, "
             "545, 730 y 1.095 días y no con 270, o sea que la señal empieza en el año y no "
-            "depende del valor por encima de él. Ejecutado en el 4.8 y fijado en "
+            "depende del valor por encima de él. Ejecutado en el refijado de previas y fijado en "
             "test_contraste_del_adelanto_de_liquidacion"
         ),
     ),
-    # Dominio y no medido, decidido en el 4.8 con el usuario: el plazo solo toma los valores 36, 42,
+    # Dominio y no medido, decidido en el refijado de previas: el plazo solo toma los valores 36,
+    # 42,
     # 48, 54, 60, 66, 72 y 84, y el 60 es el borde del plazo estándar, donde acaba la masa de 35.487
     # solicitudes no aprobadas a exactamente 60 cuotas. No hay pico que barrer: con cualquier corte
     # hasta el 54 la bandera marca de 12.669 a 43.387 clientes de train con +2,3pp a +3,9pp, y el
@@ -584,11 +598,12 @@ PARAMS: dict[str, Parametro] = {
         contraste_pendiente=(
             "comprobar sobre el split que PREV_REFUSED_LONG_TERM_FLAG separa más de 10pp con 60 y "
             "con 66 cuotas, y que con 48 y 54 mide otra población, la masa de 60 cuotas, con "
-            "efectos de otro orden. Ejecutado en el 4.8 y fijado en test_contraste_del_plazo_largo"
+            "efectos de otro orden. Ejecutado en el refijado de previas y fijado en "
+            "test_contraste_del_plazo_largo"
         ),
     ),
-    # Refijado en el 4.8 con la rejilla del EDA: sobre train el 1,1 se queda en r_rb 0,1208 (0,1194
-    # en el EDA) sobre 231.992 clientes, y el 1,05 y el 1,2 bajan a 0,0837 y 0,0820
+    # Refijado en el refijado de previas con la rejilla del EDA: sobre train el 1,1 se queda en r_rb
+    # 0,1208 (0,1194 en el EDA) sobre 231.992 clientes, y el 1,05 y el 1,2 bajan a 0,0837 y 0,0820
     "prev_sobreconcesion_corte": Parametro(
         1.1,
         "medido",
@@ -596,8 +611,9 @@ PARAMS: dict[str, Parametro] = {
         "que entra, y no sobre la bandera, que daba un corte opuesto",
         "notebook 04 celda 160",
     ),
-    # Sin corte de mínimo de solicitudes para PREV_REFUSED_RATIO, decidido en el 4.9 con el
-    # usuario. Sobre train el único mínimo defendible es 2 (r_rb 0,1555 frente a 0,1221, con el
+    # Sin corte de mínimo de solicitudes para PREV_REFUSED_RATIO, decidido en el barrido del
+    # denominador. Sobre train el único mínimo defendible es 2 (r_rb 0,1555 frente a
+    # 0,1221, con el
     # 81,98% de cobertura), porque con 3 y 5 el grupo que dejan fuera separa con significación
     # (0,0308 y 0,0665). Con 2 el grupo excluido apenas separa (0,0022), pero su lectura de
     # bandera se mueve entre +1,63pp con n=250 en la tabla cruda y +3,67pp con n=193 en train,

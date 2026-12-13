@@ -1,8 +1,9 @@
 """IV y WoE con binning, capa 2b: el TARGET entra al cálculo, así que todo se mide sobre train.
 
-El método se escribió en el 5.4 antes de ver ningún IV, para que el 5.5 y el 5.6 no elijan tramos
-ni criterios a medida del resultado. La lectura del IV es la escala de credit scoring que cierra
-`min_iv`: por debajo de 0,02 la feature no separa morosos de no morosos ni sola.
+El método se escribió en el método del IV antes de ver ningún IV, para que el barrido del IV y el
+registro de selección no elijan tramos ni criterios a medida del resultado. La lectura del IV es la
+escala de credit scoring que cierra `min_iv`: por debajo de 0,02 la feature no separa morosos de no
+morosos ni sola.
 """
 
 from __future__ import annotations
@@ -58,7 +59,7 @@ def tabla_woe(clave: pd.Series, objetivo: pd.Series, alfa: float | None = None) 
     """Por tramo: n, malos, buenos, las dos partes suavizadas, el WoE y su aporte al IV.
 
     **Signo:** WoE positivo es más riesgo que la media, la dirección del glosario y de todos los
-    efectos del EDA. La convención clásica de scorecard es la inversa.
+    efectos del EDA. La convención clásica en riesgo de crédito es la inversa.
 
     **El suavizado reparte `alfa` observaciones de prior por la tasa global, no a partes
     iguales.** Sumar la misma constante a los dos recuentos arrima cada nivel a un prior
@@ -110,7 +111,7 @@ def calcular_iv(serie: pd.Series, objetivo: pd.Series, alfa: float | None = None
 def iv_condicionado(
     serie: pd.Series, estrato: pd.Series, objetivo: pd.Series, alfa: float | None = None
 ) -> float:
-    """El IV incremental sobre `estrato`, que en el 5.6 es `EXT_SOURCE_3`.
+    """El IV incremental sobre `estrato`, que en el registro de selección es `EXT_SOURCE_3`.
 
     Es el IV de `serie` dentro de cada tramo del estrato (sus deciles más el nulo), ponderado por
     el peso del tramo. La serie se tramea una sola vez sobre todo train, no dentro de cada tramo,
@@ -195,13 +196,15 @@ CANDIDATAS_IV: dict[str, Candidata] = {
     "HOUSETYPE_MODE": Candidata(_EDIFICIO, "binarizar o eliminar, 50% de nulos"),
     "WALLSMATERIAL_MODE": Candidata(_EDIFICIO, "OHE, binarizar o eliminar, 50% de nulos"),
     "EMERGENCYSTATE_MODE": Candidata(_EDIFICIO, "binarizar o eliminar, 47% de nulos"),
-    "BUILDING_INFO_COUNT": Candidata(_EDIFICIO, "el 5.6 la decide frente a HAS_BUILDING_INFO"),
+    "BUILDING_INFO_COUNT": Candidata(_EDIFICIO, "el registro de selección la decide frente a "
+                                                "HAS_BUILDING_INFO"),
     # las seis de COLUMNAS_SIN_RECETA, sin receta con la que compararlas
     "BUREAU_HAS_FOREIGN_CURRENCY": Candidata(
-        "COLUMNAS_SIN_RECETA", "efecto medido en el 2.3", _BUREAU
+        "COLUMNAS_SIN_RECETA", "efecto medido en el refijado de bureau", _BUREAU
     ),
     "BUREAU_HAS_CURRENT_OVERDUE": Candidata(
-        "COLUMNAS_SIN_RECETA", "la mora activa leída de la foto; el 5.6 elige lectura", _BUREAU
+        "COLUMNAS_SIN_RECETA", "la mora activa leída de la foto; el registro de selección elige "
+                               "lectura", _BUREAU
     ),
     "BUREAU_COUNT_COLA": Candidata(
         "COLUMNAS_SIN_RECETA", "la cola del conteo, pendiente 5", _BUREAU
@@ -211,14 +214,21 @@ CANDIDATAS_IV: dict[str, Candidata] = {
     "PREV_RELACION_CORTA_ACTIVA": Candidata(
         "COLUMNAS_SIN_RECETA", "la interacción del pendiente 7", _PREV
     ),
-    # los cuatro efectos que en el 3.10 no se distinguen de cero. HAS_BUREAU_BALANCE se lee sobre
-    # la presencia de bureau, que la contiene: sobre sí misma daría cero por construcción
+    # los cuatro efectos que en la remedición del panel no se distinguen de cero. HAS_BUREAU_BALANCE
+    # se lee sobre la presencia de bureau, que la contiene: sobre sí misma daría cero por
+    # construcción
     "BB_STATUS_WORST": Candidata(
-        "efecto nulo del 3.10", "sin significación dentro de los morosos", _BB
+        "efecto nulo de la remedición del panel", "sin significación dentro de los morosos", _BB
     ),
-    "BB_RECOVERED_DPD_FLAG": Candidata("efecto nulo del 3.10", "sin significación", _BB),
-    "BB_N_CREDITS_WBAL": Candidata("efecto nulo del 3.10", "sin significación", _BB),
-    "HAS_BUREAU_BALANCE": Candidata("efecto nulo del 3.10", "sin significación", _BUREAU),
+    "BB_RECOVERED_DPD_FLAG": Candidata(
+        "efecto nulo de la remedición del panel", "sin significación", _BB
+    ),
+    "BB_N_CREDITS_WBAL": Candidata(
+        "efecto nulo de la remedición del panel", "sin significación", _BB
+    ),
+    "HAS_BUREAU_BALANCE": Candidata(
+        "efecto nulo de la remedición del panel", "sin significación", _BUREAU
+    ),
     # los dos descartes provisionales de application_train, que se remiden además aparte
     "FLAG_CONT_MOBILE": Candidata("COLUMNAS_PROVISIONALES", "sin señal en el EDA"),
     "DEF_60_CNT_SOCIAL_CIRCLE": Candidata("COLUMNAS_PROVISIONALES", "señal prestada de DEF_30"),
@@ -284,7 +294,7 @@ def informe_iv(train: pd.DataFrame, candidatas: dict[str, Candidata] | None = No
     return pd.DataFrame(filas).set_index("feature")
 
 
-# --- las decisiones del 5.6 ---------------------------------------------------------------------
+# --- las decisiones del registro de selección
 
 
 def informe_mora_activa(train: pd.DataFrame) -> pd.DataFrame:
@@ -387,7 +397,7 @@ def informe_building_info(train: pd.DataFrame) -> pd.DataFrame:
 
 def informe_solo_vivas(train: pd.DataFrame, prev: pd.DataFrame) -> pd.DataFrame:
     """`PREV_FUTURE_DUE_MAX` (el fin previsto, cuente o no la operación como terminada) frente a
-    la lectura de solo vivas (`lectura_solo_vivas()`), el pendiente del 4.5.
+    la lectura de solo vivas (`lectura_solo_vivas()`), el pendiente del ciclo de vida.
 
     **Criterio, escrito antes de medir:** entra la de solo vivas como columna nueva si su IV
     incremental sobre la actual (`iv_condicionado()`, dentro de quien tiene previas) llega a
@@ -416,9 +426,9 @@ def informe_solo_vivas(train: pd.DataFrame, prev: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-# La decisión de las poblaciones que la receta conserva o deja sin ella, para el 5.6: las que
-# entran al incremental sobre EXT_SOURCE_3 son las que un default (o mejor) razonable de bureau y
-# bureau_balance podría seguir usando, con su tabla como estrato de presencia.
+# La decisión de las poblaciones que la receta conserva o deja sin ella, para el registro de
+# selección: las que entran al incremental sobre EXT_SOURCE_3 son las que un default (o mejor)
+# razonable de bureau y bureau_balance podría seguir usando, con su tabla como estrato de presencia.
 _DECISIONES_QUE_SIGUEN_VIVAS = ("conservar", "iv", "degradada")
 
 
@@ -468,10 +478,10 @@ def columnas_solapadas_ext3(train: pd.DataFrame, poblaciones: dict | None = None
     `bureau` y `bureau_balance` que la receta conserva (o que va en `COLUMNAS_SIN_RECETA`).
 
     No mira el TARGET, así que se fija antes de ver ningún IV. Solo las que llegan a
-    `solape_ext3_min` en valor absoluto pasan al incremental del 5.6; `previous_application` no
-    entra, por decisión del EDA (su máximo es 0,2652 y los scores son de buró, no ven la relación
-    con el propio prestamista). Una columna no numérica (`BB_TRAJECTORY`, categórica) se salta:
-    el Pearson no se define sobre categorías.
+    `solape_ext3_min` en valor absoluto pasan al incremental del registro de selección;
+    `previous_application` no entra, por decisión del EDA (su máximo es 0,2652 y los scores son de
+    buró, no ven la relación con el propio prestamista). Una columna no numérica (`BB_TRAJECTORY`,
+    categórica) se salta: el Pearson no se define sobre categorías.
 
     `poblaciones` es para que `informe_incremental_ext3()` reutilice la suya, ya calculada; quien
     llame desde fuera no lo pasa.
@@ -486,8 +496,8 @@ def informe_incremental_ext3(train: pd.DataFrame) -> pd.DataFrame:
 
     **Criterio, escrito antes de medir:** dentro de la población con historial de su tabla, si el
     IV incremental sobre `EXT_SOURCE_3` no llega a `min_iv`, la columna queda `degradada` (sigue
-    en la matriz, marcada) y no `descartar`: el 5.8 da el corte final con la redundancia y la
-    banda de revisión delante.
+    en la matriz, marcada) y no `descartar`: la selección final da el corte final con la redundancia
+    y la banda de revisión delante.
     """
     poblaciones = _poblaciones_ext3(train)
     solapadas = columnas_solapadas_ext3(train, poblaciones)

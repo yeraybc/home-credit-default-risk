@@ -218,18 +218,18 @@ def test_todo_lo_que_se_elimina_declara_su_motivo(app):
         assert motivo.strip()
 
 
-# --- la ruta de inferencia no puede perder clientes ------------------------------------------
+# --- la ruta de inferencia no puede perder clientes
 
 
 def test_la_limpieza_base_no_toca_el_numero_de_filas(app):
-    """Es la que corre sobre application_test y sobre la petición de la API."""
+    """Es la que corre sobre application_test y datos nuevos."""
     limpio = limpiar_application(app)
     assert len(limpio) == len(app)
     assert set(limpio["SK_ID_CURR"]) == set(app["SK_ID_CURR"])
 
 
 def test_la_limpieza_base_conserva_el_indice_de_quien_llama(app):
-    """En serving la predicción se alinea de vuelta contra la petición por el índice."""
+    """Con datos nuevos la predicción se alinea de vuelta contra la petición por el índice."""
     desplazado = app.set_index(pd.Index(range(500, 500 + len(app))))
     limpio = limpiar_application(desplazado)
     assert list(limpio.index) == list(desplazado.index)
@@ -246,7 +246,7 @@ def test_quitar_filas_sin_target_revienta_en_vez_de_perder_clientes(app):
         limpiar_application_entrenamiento(app.drop(columns=["TARGET"]))
 
 
-# --- descartes provisionales: los decide la capa 2b, no esta ---------------------------------
+# --- descartes provisionales: los decide la capa 2b, no esta
 
 
 def test_las_provisionales_sobreviven_a_la_capa_1(app):
@@ -281,11 +281,11 @@ def test_el_informe_no_revienta_si_faltan_columnas_de_fila(app):
     assert not inf.empty
 
 
-# --- bureau -------------------------------------------------------------------
+# --- bureau
 # La limpieza de bureau es la misma clase de cosa que la de arriba, con dos diferencias que los
 # tests vigilan: aquí no se borra ni una fila, porque la tabla no tiene TARGET propio y el mismo
-# frame lo recorren entrenamiento y la API, y todo va a nivel fila **antes** de agregar, porque
-# capar la deuda después de sumarla no arregla la suma.
+# frame lo recorren entrenamiento y los datos nuevos, y todo va a nivel fila **antes** de agregar,
+# porque capar la deuda después de sumarla no arregla la suma.
 
 # Los tres salen de params, no de un literal, por lo mismo que los caps de importe: escritos a
 # mano serían el mismo corte en dos sitios, que es lo que dejó 52.500 frente a 52.497 en bureau.
@@ -361,7 +361,7 @@ def bureau():
         # separar el denominador bueno del que solo excluye el cero: con los dos importes negativos
         # el ratio sale +5 y cruza el corte, así que un `!= 0` capa la deuda al crédito y reescribe
         # un sobrepago apoyándose en un principal roto. En bureau.csv no hay ni una fila así, que
-        # es justo por lo que hace falta aquí: por la API sí puede llegar
+        # es justo por lo que hace falta aquí: por datos nuevos sí puede llegar
         (13, "currency 1", -1_000.0, -5_000.0, 0.0, 100.0, 0.0, 300.0, -20.0, "Closed"),
     ]
     columnas = [
@@ -504,8 +504,8 @@ def test_una_moneda_no_informada_cae_del_lado_extranjero(bureau):
     """Sin saber la unidad no se puede sumar, así que el nulo pierde sus importes igual.
 
     En `bureau.csv` no hay ni un nulo de moneda, o sea que esto no lo ejercita el dato real: la
-    ruta que lo alcanza es la API. Va con test para que la disposición sea una decisión y no un
-    efecto de que `ne()` diga verdad sobre un NaN.
+    ruta que lo alcanza son los datos nuevos. Va con test para que la disposición sea una decisión y
+    no un efecto de que `ne()` diga verdad sobre un NaN.
     """
     con_nulo = bureau.copy()
     con_nulo.loc[con_nulo.SK_ID_CURR == 3, "CREDIT_CURRENCY"] = np.nan
@@ -676,8 +676,8 @@ def test_ninguna_regla_por_separado_muta_el_frame_de_entrada(bureau, regla):
     Encadenadas, la primera copia y escuda a las demás, así que quitarle el `.copy()` a
     cualquiera de las otras cuatro dejaba la suite entera en verde. Y no es teórico: dos de las
     cinco **retornan sin copiar** cuando les falta su columna (la moneda sin `CREDIT_CURRENCY`,
-    la deuda sin los dos importes), que son las rutas parciales que la API sí recorre. Ahí el
-    escudo es la siguiente que copie, y eso no puede depender del orden.
+    la deuda sin los dos importes), que son las rutas parciales que unos datos nuevos sí recorren.
+    Ahí el escudo es la siguiente que copie, y eso no puede depender del orden.
     """
     copia = bureau.copy()
     regla(bureau)
@@ -698,7 +698,7 @@ def test_la_limpieza_de_bureau_da_lo_mismo_fila_a_fila_que_sobre_la_tabla_entera
 
 
 def test_la_limpieza_de_bureau_no_revienta_si_faltan_columnas(bureau):
-    """A la API puede llegar un frame parcial: quien exige el contrato es la frontera, no esto."""
+    """Puede llegar un frame parcial: quien exige el contrato es la frontera, no esto."""
     parcial = bureau[["SK_ID_CURR", "SK_ID_BUREAU", "CREDIT_ACTIVE", "DAYS_CREDIT"]]
     assert limpiar_bureau(parcial).shape == parcial.shape
     sin_moneda = bureau.drop(columns=["CREDIT_CURRENCY"])
@@ -714,7 +714,7 @@ def test_cada_importe_con_cap_declara_cual():
         assert valor(corte) > 0
 
 
-# --- la presencia del importe, que la limpieza de magnitud se lleva por delante --------------
+# --- la presencia del importe, que la limpieza de magnitud se lleva por delante
 
 
 def test_la_presencia_sobrevive_a_la_limpieza_de_moneda(bureau):
@@ -784,7 +784,7 @@ def test_cada_importe_con_foto_declara_quien_la_lee(bureau):
         assert col + SUFIJO_SIGNO in limpio.columns
 
 
-# --- bureau_balance -----------------------------------------------------------
+# --- bureau_balance
 # Es el caso opuesto a las dos de arriba: aquí la limpieza no retira nada, porque el EDA no
 # encontró ni un valor fuera de dominio. Lo que estos tests protegen es la decodificación, que
 # `C` y `X` no se lean como mora cero, y que el dominio roto pare en vez de colarse.
@@ -920,7 +920,8 @@ def test_los_bordes_de_la_ventana_pasan(bb):
 
 
 def test_un_mes_con_decimales_revienta(bb):
-    """Pasa el rango y el `int8` lo truncaría a un mes que no es. Solo puede traerlo la API."""
+    """Pasa el rango y el `int8` lo truncaría a un mes que no es. Solo puede venir en datos
+    nuevos."""
     roto = bb.astype({"MONTHS_BALANCE": float})
     roto.loc[0, "MONTHS_BALANCE"] = -1.5
     with pytest.raises(ValueError, match="MONTHS_BALANCE fuera de dominio.*bureau_balance"):
@@ -928,7 +929,7 @@ def test_un_mes_con_decimales_revienta(bb):
 
 
 def test_un_mes_en_float_sin_decimales_da_lo_mismo_que_en_entero(bb):
-    """La otra dirección: el float que llega de la API con meses enteros no revienta."""
+    """La otra dirección: el float que llega de datos nuevos con meses enteros no revienta."""
     en_float = bb.astype({"MONTHS_BALANCE": float})
     pd.testing.assert_frame_equal(limpiar_bureau_balance(en_float), limpiar_bureau_balance(bb))
 
@@ -1050,7 +1051,7 @@ def test_la_limpieza_de_bureau_balance_da_lo_mismo_fila_a_fila_que_sobre_la_tabl
 
 
 def test_el_frame_vacio_y_sin_tipos_sale_con_el_mismo_esquema(bb):
-    """Es lo que llega de la API: un cliente sin panel, y construido sin tipos.
+    """Es datos nuevos: un cliente sin panel, y construido sin tipos.
 
     El esquema de la salida no puede depender del lote, que es el patrón 12: las cuatro columnas
     que la limpieza fija tienen que salir con el mismo dtype que sobre la tabla entera.
@@ -1062,14 +1063,14 @@ def test_el_frame_vacio_y_sin_tipos_sale_con_el_mismo_esquema(bb):
 
 
 def test_la_limpieza_de_bureau_balance_no_revienta_si_faltan_columnas(bb):
-    """A la API puede llegar un frame parcial: quien exige el contrato es la frontera, no esto."""
+    """Puede llegar un frame parcial: quien exige el contrato es la frontera, no esto."""
     sin_status = bb.drop(columns=["STATUS"])
     assert COL_BB_DPD not in limpiar_bureau_balance(sin_status).columns
     sin_meses = bb.drop(columns=["MONTHS_BALANCE"])
     assert COL_BB_DPD in limpiar_bureau_balance(sin_meses).columns
 
 
-# --- la puerta del 3.1 contra el dato real ----------------------------------------------------
+# --- la puerta de la limpieza del panel contra el dato real
 
 sin_bureau_balance = pytest.mark.skipif(
     not (ruta("raw_data") / TABLE_FILES["bureau_balance"]).exists(),
@@ -1078,7 +1079,7 @@ sin_bureau_balance = pytest.mark.skipif(
 
 # La puerta sobre `bureau_balance.csv` completo, que es la única población de este punto: la
 # limpieza es capa 1, no ve el TARGET y no necesita ni puente ni split, así que aquí no hay las
-# dos poblaciones del bloque 2.
+# dos poblaciones de bureau.
 PUERTA_BB = {
     "filas": 27_299_925,
     "columnas": 3,
@@ -1125,7 +1126,7 @@ def test_la_puerta_del_3_1_sobre_el_dato_real(bureau_balance_real):
     assert medido["C"] + medido["X"] + int(limpio[COL_BB_DPD].notna().sum()) == medido["filas"]
 
 
-# --- previous_application ---------------------------------------------------------------------
+# --- previous_application
 # Tres reglas y ningún cap: el centinela de las fechas a NaN, la entrada negativa a 0 y el dominio
 # del estado. Lo que estos tests protegen es que el centinela no se lleve nada que no sea una fecha
 # y que el sin dato no se rellene.
@@ -1280,13 +1281,14 @@ def test_la_limpieza_de_previous_da_lo_mismo_fila_a_fila_que_sobre_la_tabla_ente
     "falta", [["NAME_CONTRACT_STATUS"], ENTRADAS_ESPERADAS, FECHAS_ESPERADAS]
 )
 def test_la_limpieza_de_previous_no_revienta_si_faltan_columnas(prev, falta):
-    """A la API puede llegar un frame parcial: quien exige el contrato es la agregación del 4.2."""
+    """Puede llegar un frame parcial: quien exige el contrato es la agregación de la agregación de
+    previas."""
     completa = limpiar_previous(prev).drop(columns=falta)
     pd.testing.assert_frame_equal(limpiar_previous(prev.drop(columns=falta)), completa)
 
 
 def test_el_frame_vacio_y_sin_tipos_no_revienta(prev):
-    """Es lo que llega de la API para un cliente sin solicitudes.
+    """Es datos nuevos para un cliente sin solicitudes.
 
     Solo se exige que pase: esta limpieza no fija tipos, y el esquema de la salida lo fija la
     frontera de la agregación.
@@ -1295,7 +1297,7 @@ def test_el_frame_vacio_y_sin_tipos_no_revienta(prev):
     assert list(limpiar_previous(vacio).columns) == list(prev.columns)
 
 
-# --- la puerta del 4.1 contra el dato real ----------------------------------------------------
+# --- la puerta de la limpieza de previas contra el dato real
 
 sin_previous = pytest.mark.skipif(
     not (ruta("raw_data") / TABLE_FILES["previous_application"]).exists(),

@@ -179,7 +179,7 @@ def test_grupo_vacio_se_ignora_en_vez_de_reventar():
     assert ev.fb_flags == []
 
 
-# --- remedir_receta -------------------------------------------------------------------------
+# --- remedir_receta
 
 
 def _feature(nombre, tipo, poblacion, **extra):

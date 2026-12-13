@@ -21,9 +21,9 @@ estado final de la 39. Cinco diferencias con el notebook, que allí medía y aqu
    reportado sigue saliendo con su cuenta y solo el que los tiene todos ciegos queda en NaN, que es
    lo correcto. `BB_WORST` también sale NaN, pero eso ya lo daba el `max` del notebook.
 2. **Un hueco en la ventana revienta.** La contigüidad es lo que hace que `BB_MONTHS_OBS` sea la
-   longitud de la ventana; sin ella la trayectoria del 3.3 parte por un punto medio que no lo es.
-   Caza también el par crédito-mes duplicado, que `limpiar_bureau_balance()` no busca a propósito,
-   aunque tape un hueco.
+   longitud de la ventana; sin ella la trayectoria por mitades parte por un punto medio que no lo
+   es. Caza también el par crédito-mes duplicado, que `limpiar_bureau_balance()` no busca a
+   propósito, aunque tape un hueco.
 3. **El estado final se lee con `idxmax`** y no ordenando la tabla: el par crédito-mes es único,
    así que el mes máximo es el último. Da lo mismo (comprobado sobre los 817.395) y es unas cien
    veces más rápido.
@@ -67,9 +67,9 @@ from src.features.params import CORTES_POR_FEATURE, valor
 
 CLAVE = "SK_ID_BUREAU"
 
-# El tipo de la clave, aquí y no en los dos sitios que la fijan: el 3.4 tiene que castear el
-# `SK_ID_BUREAU` de `bureau` con este mismo valor antes de cruzar, y dos literales serían el mismo
-# contrato en dos sitios.
+# El tipo de la clave, aquí y no en los dos sitios que la fijan: el puente entre crédito y cliente
+# tiene que castear el `SK_ID_BUREAU` de `bureau` con este mismo valor antes de cruzar, y dos
+# literales serían el mismo contrato en dos sitios.
 DTYPE_CLAVE = "int64"
 
 # Las tres columnas de la tabla. La agregación es la frontera que produce los ejes del crédito,
@@ -164,8 +164,9 @@ def agregar_por_credito(bb: pd.DataFrame, cortes: dict[str, float] | None = None
     ningún NaN, y la categórica conserva sus ocho niveles con un frame vacío.
 
     `cortes` solo alcanza a `bb_min_meses_trayectoria`, que es el único que este nivel consume, y
-    es lo que deja al 3.9 ejecutar su contraste sin tocar la agregación. Los cortes del nivel
-    cliente no se resuelven aquí, así que este paso corre sin haber refijado la cola.
+    es lo que deja al ajuste de la cola del panel ejecutar su contraste sin tocar la agregación. Los
+    cortes del nivel cliente no se resuelven aquí, así que este paso corre sin haber refijado la
+    cola.
     """
     faltan = [c for c in COLUMNAS_ORIGEN if c not in bb.columns]
     if faltan:
@@ -177,7 +178,7 @@ def agregar_por_credito(bb: pd.DataFrame, cortes: dict[str, float] | None = None
             f"{int(sin_clave.sum())} filas de bureau_balance sin {CLAVE}: el groupby las tiraría y "
             "sus meses no llegarían a ningún crédito sin que nada avise"
         )
-    # el índice de quien llama puede venir repetido (un concat, la API); `idxmax` devuelve
+    # el índice de quien llama puede venir repetido (un concat, por ejemplo); `idxmax` devuelve
     # etiquetas, así que sin esto el estado final leería la fila equivocada
     b.index = pd.RangeIndex(len(b))
     g = b.groupby(CLAVE, sort=True)
@@ -346,10 +347,10 @@ def agregar_bureau_balance(
     se construyen, que la capa 2b los remide.
 
     `cortes` sustituye a los de `params.py` y se reenvía entero al paso crédito, que es el punto de
-    entrada de `bb_min_meses_trayectoria` para el contraste del 3.9. De los tres que consume este
-    nivel, `bb_many_credits_corte` es `medido` y revienta en `valor()` hasta que
-    `ajustar_cola_bb()` lo refija sobre train; el denominador mínimo y la ventana de la mora
-    reciente son `dominio` desde el 3.8.
+    entrada de `bb_min_meses_trayectoria` para el contraste del ajuste de la cola del panel. De los
+    tres que consume este nivel, `bb_many_credits_corte` es `medido` y revienta en `valor()` hasta
+    que `ajustar_cola_bb()` lo refija sobre train; el denominador mínimo y la ventana de la mora
+    reciente son `dominio` desde el refijado del panel.
     """
     c = _cortes(cortes, CORTES_CLIENTE)
     cred = agregar_por_credito(bb, cortes)

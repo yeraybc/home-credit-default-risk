@@ -82,7 +82,7 @@ def cortes_guardados(split, tmp_path):
     return split, destino
 
 
-# --- huella_split -------------------------------------------------------------------------------
+# --- huella_split
 
 
 def test_la_huella_no_depende_del_orden_de_filas(split):
@@ -96,7 +96,7 @@ def test_la_huella_cambia_si_un_cliente_se_mueve_de_parte(split):
     assert huella_split(split) != huella_split(movido)
 
 
-# --- guardar_cortes y cargar_cortes, la ida y la vuelta ------------------------------------------
+# --- guardar_cortes y cargar_cortes, la ida y la vuelta
 
 
 def test_guardar_y_cargar_da_los_mismos_valores_y_tipos(cortes_guardados):
@@ -187,7 +187,7 @@ def test_no_guardar_ninguno_de_los_diez_del_winsorizador(cortes_guardados):
     assert "app_winsor_amt_income_total" not in datos["cortes"]
 
 
-# --- la puerta del 5.1 contra el dato real -------------------------------------------------------
+# --- la puerta del refijado de cortes contra el dato real
 
 sin_dato_real = pytest.mark.skipif(
     not all(

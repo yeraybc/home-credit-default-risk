@@ -1,4 +1,4 @@
-"""src.data — carga y limpieza de datos crudos. Nadie más hace pd.read_csv()."""
+"""src.data: carga de los datos crudos y reducción de memoria. Nadie más hace pd.read_csv()."""
 
 from src.data.loader import data_audit, load_all_tables, load_table, verify_dtypes
 

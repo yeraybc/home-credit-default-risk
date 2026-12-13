@@ -80,7 +80,7 @@ def test_la_tabla_sintetica_trae_de_verdad_filas_que_la_limpieza_quita(cruda):
     assert set(cruda.loc[fuera, "SK_ID_CURR"]) == {FUERA_POR_SEXO, FUERA_POR_CUOTA}
 
 
-# --- la otra mitad del orden: sobre qué frame ajusta la capa 2a ------------------------------
+# --- la otra mitad del orden: sobre qué frame ajusta la capa 2a
 # Los cinco de entrenamiento cobran mil y los cinco de validación un millón, así que el límite
 # sale distinto según se ajuste sobre la partición o sobre la tabla entera. Es lo que el dato
 # real no puede dar: allí los diez percentiles coinciden con y sin partición.

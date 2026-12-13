@@ -1,4 +1,5 @@
-"""Tests de la agregación de bureau por cliente (punto 2.2) y del refijado de su tramo (2.3).
+"""Tests de la agregación de bureau por cliente (punto 2.2) y del refijado de su tramo (el refijado
+de bureau).
 
 Todos sobre un frame sintético, así que corren en CI sin los CSV, salvo la puerta contra el dato
 real del final, que se salta sin `bureau.csv` y el split y solo corre en local.
@@ -390,9 +391,9 @@ def test_la_particion_de_conteos_por_estado_cuadra_con_el_total(bureau):
     pd.testing.assert_series_equal(suma, agregado.BUREAU_LOAN_COUNT, check_names=False)
 
 
-# El tipo de cada columna, que es el contrato que el bloque 5 reparte en buckets; el resto sale en
-# float64. Fijado en absoluto y no solo entre dos lotes: una bandera que pierde el int8 lo pierde
-# en todos los lotes a la vez, y compararlos entre sí no lo ve.
+# El tipo de cada columna, que es el contrato que la selección por IV reparte en buckets; el resto
+# sale en float64. Fijado en absoluto y no solo entre dos lotes: una bandera que pierde el int8 lo
+# pierde en todos los lotes a la vez, y compararlos entre sí no lo ve.
 BANDERAS = {
     "BUREAU_HAS_ANY_OVERDUE",
     "BUREAU_HAS_CURRENT_OVERDUE",
@@ -490,8 +491,8 @@ def test_un_frame_vacio_da_un_agregado_vacio_con_el_mismo_esquema(bureau, sin_ti
     """Es lo que se agrega para un cliente sin historial: ni revienta ni cambia el esquema.
 
     Sobre un frame vacío pandas decide los tipos por su cuenta (`patrones-de-fallo` §9). El
-    construido sin tipos, que es lo probable desde la API, trae todas las columnas en object, y
-    sin pasar las numéricas a float siete columnas de la salida salían en object.
+    construido sin tipos, que es lo probable desde datos nuevos, trae todas las columnas en object,
+    y sin pasar las numéricas a float siete columnas de la salida salían en object.
     """
     lleno = agregar(bureau)
     vacio = agregar(pd.DataFrame([], columns=bureau.columns) if sin_tipos else bureau.iloc[:0])
@@ -515,7 +516,7 @@ def test_una_columna_de_origen_ausente_revienta_con_su_nombre(bureau, columna):
         agregar(bureau.drop(columns=columna))
 
 
-# --- unir_bureau -----------------------------------------------------------------------------
+# --- unir_bureau
 
 
 def test_unir_conserva_filas_orden_e_indice_y_no_rellena(bureau):
@@ -566,7 +567,7 @@ def test_las_poblaciones_son_exactamente_las_de_la_receta(bureau):
             assert (historial & ~dentro).any(), f"{etiqueta} no deja fuera a nadie con historial"
 
 
-# --- el refijado del tramo sobre train -------------------------------------------------------
+# --- el refijado del tramo sobre train
 
 TRAMO = ("bureau_enddate_tramo_min_anios", "bureau_enddate_tramo_max_anios")
 
@@ -645,7 +646,7 @@ def test_un_pico_en_un_vencimiento_pasado_revienta():
         refijar(*PICO, (-1, [1] * 10, "train", "Consumer credit"))
 
 
-# --- el refijado de la cola del conteo sobre train ------------------------------------------
+# --- el refijado de la cola del conteo sobre train
 
 CONSUMO = "Consumer credit"
 # con dos créditos o más la tasa baja (10,6% frente a 15%), con tres o más cruza (71% frente a 5%)
@@ -702,7 +703,7 @@ def test_refijar_la_cola_otra_vez_exige_sobrescribir():
         refijar_cola(*COLA)
 
 
-# --- la puerta contra el dato real -----------------------------------------------------------
+# --- la puerta contra el dato real
 
 sin_dato_real = pytest.mark.skipif(
     not (ruta("raw_data") / TABLE_FILES["bureau"]).exists()
@@ -710,7 +711,7 @@ sin_dato_real = pytest.mark.skipif(
     reason="data/raw y el split no viajan con el repo",
 )
 
-# La puerta del bloque 2 sobre sus dos poblaciones: la tabla cruda, que es la del EDA, y la de
+# La puerta de bureau sobre sus dos poblaciones: la tabla cruda, que es la del EDA, y la de
 # modelado, que es la del split. Las presencias son las de la receta, idénticas porque se leen de
 # la foto; el ratio pasó de 262.408 a 255.109 por la limpieza y el min_count.
 PUERTA = {

@@ -27,7 +27,7 @@ format: ## formatea con black
 test: ## tests
 	.venv/bin/pytest tests/ -v --tb=short
 
-features: ## construye matrices, registro de seleccion y pipeline (5.9)
+features: ## construye matrices, registro de selección y pipeline
 	$(PY) -m src.features.build_features
 
 audit: ## muestra el data audit

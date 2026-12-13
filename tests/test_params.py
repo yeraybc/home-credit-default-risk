@@ -104,7 +104,7 @@ def test_no_hay_dos_parametros_con_la_misma_descripcion():
         vistas[d] = nombre
 
 
-# --- frontera entre las cifras del EDA y el código del pipeline ------------------------------
+# --- frontera entre las cifras del EDA y el código del pipeline
 # `valor()` impide que un corte declarado se consuma sin refijarlo sobre el split. Lo que
 # ninguna puerta cubría es la **cifra suelta**: un 8,0729 escrito a mano dentro de una función
 # no pasa por `valor()` ni aparece en PARAMS, y es exactamente el mismo problema, una medición
@@ -116,7 +116,7 @@ def test_no_hay_dos_parametros_con_la_misma_descripcion():
 #
 # Los recuentos de forma no están aquí a propósito y no son fuga: 122 columnas, 307.511 filas,
 # las 19 que se eliminan o las 15 del bloque edificio son estructura del dataset, valen igual
-# en train, en validación, en application_test y en la API, y no salen de estimar nada.
+# en train, en validación, en application_test y en datos nuevos, y no salen de estimar nada.
 CIFRAS_MEDIDAS_CONTRA_EL_TARGET = {
     8.0729, 8.0734, 8.07,      # tasa de default global, cruda y limpia
     24_825,                    # positivos
@@ -135,7 +135,7 @@ CIFRAS_MEDIDAS_CONTRA_EL_TARGET = {
     0.0443, 0.0286, 0.0446, 0.0284,       # correlación de FLAG_DOCUMENT_3 y 6, tabla y train
     0.0207, 0.186,                        # Fisher de las raras y P(0 positivos en 20 obs)
     8.631, 11.634,                        # el hueco por el que NAME_HOUSING_TYPE no se agrupa
-    # bureau, que el bloque 2 empieza a citar y agg_bureau.py va a tener delante
+    # bureau, que bureau empieza a citar y agg_bureau.py va a tener delante
     10.12, 7.73, 10.1249, 7.7301, 2.3951, # default sin y con historial de buro, y su delta
     7.50,                                 # el nivel "sin cuota reportada" de la tripartita
     12.719, 8.5752, 8.273, 2.6011,        # los cuatro efectos mas altos de la receta de bureau
@@ -147,10 +147,11 @@ CIFRAS_MEDIDAS_CONTRA_EL_TARGET = {
     11.17, 10.93, 3.45, 2.49,             # lo que dan las dos rejillas finas que no se adoptan
     9.35, 5.77, 2.62, 2.47, 1.91,         # la ventana: tasas extremas, delta a 90, 180 y 730 dias
     2.33, 1.94,                           # la cola del conteo con 18 y con 17 creditos
-    # bureau_balance, las primeras que el bloque 3 pone delante de agg_bureau_balance.py
+    # bureau_balance, las primeras que el panel pone delante de agg_bureau_balance.py
     8.14, 8.04, 0.35,                     # HAS_BUREAU_BALANCE: las dos tasas y su p
     2.74, 2.76,                           # BB_ANY_DPD_FLAG con los ciegos dentro y sin ellos
-    # los dos barridos del EDA que el 3.8 cita en params.py al pasar sus cortes a dominio
+    # los dos barridos del EDA que el refijado del panel cita en params.py al pasar sus cortes a
+    # dominio
     0.0981, 0.1040, 0.1095, 0.1129,       # rank-biserial del porcentaje con 1, 3, 6 y 12 meses
     5.25, 4.89, 4.31,                     # delta de la mora reciente con 3, 6 y 12 meses
     # la cola del conteo de bureau_balance que refija el 3.9, sobre sus 73.767 clientes de train
@@ -158,9 +159,10 @@ CIFRAS_MEDIDAS_CONTRA_EL_TARGET = {
     # previous_application, que limpiar_previous() cita en su docstring
     0.0118,                               # rank-biserial del conteo de contratos vivos
     5.96, 8.19,                           # default sin y con previas, docstring de unir_previous()
-    # el barrido de la relación larga que el 4.7 cita en params.py al declararla de dominio
+    # el barrido de la relación larga que el ajuste de colas de previas cita en params.py al
+    # declararla de dominio
     2.86, 1.99, 1.61, 1.78, 1.73,         # superaditividad con 2, 3, 4, 5 y 6 años
-    # el corte de la lista de finalidades urgentes que el 4.6 cita en params.py
+    # el corte de la lista de finalidades urgentes que la captación y finalidad cita en params.py
     13.42,                                # tasa de Medicine, la sexta y primera fuera de la lista
     # los refijados y contrastes del 4.8, sobre los 232.793 clientes de train con previas
     2.04, 3.31, 1.81,                     # cola del conteo con 11 y 15 solicitudes, y con 10
@@ -180,9 +182,10 @@ CIFRAS_MEDIDAS_CONTRA_EL_TARGET = {
     0.0227, 0.0569,                       # r_rb de los excluidos con 2: calle y sobreconcesion
     1.63, 3.67,                           # delta de la unica rechazada, en la cruda y en train
     0.065, 0.083,                         # p de los excluidos con 2 en el rechazo y la finalidad
-    # el hueco de umbral_continuas_rb que el 5.4 cita en params.py
+    # el hueco de umbral_continuas_rb que el método del IV cita en params.py
     0.0121, 0.0216,                       # los dos extremos de su hueco (nunique y ratio urgente)
-    # el comentario de COLUMNAS_PROVISIONALES en cleaning.py, que el 5.5 reproduce sobre la cruda
+    # el comentario de COLUMNAS_PROVISIONALES en cleaning.py, que el barrido del IV reproduce sobre
+    # la cruda
     0.0004,                               # correlacion de FLAG_CONT_MOBILE con TARGET
     0.94, 3.86, 1.76,                     # sus tres deltas: DEF_30==1, DEF_30>=3 y DEF_30|DEF_60==0
     0.016, 0.13, 0.20, 4.4e-10,           # sus p: DEF_30==1, ==2, >=3 y DEF_30|DEF_60==0
@@ -236,7 +239,7 @@ def test_ninguna_cifra_medida_contra_el_target_vive_en_src():
     )
 
 
-# --- frontera entre config.yaml y params.py -------------------------------------------------
+# --- frontera entre config.yaml y params.py
 # config.yaml lleva infraestructura y params.py lleva cortes de modelado. La frontera se
 # comprueba en las dos direcciones: que no haya la misma clave en los dos sitios, y que las
 # claves concretas que se migraron o se eliminaron no vuelvan a colarse en config.yaml.
@@ -287,7 +290,7 @@ def test_config_yaml_conserva_la_infraestructura():
     """Migrar los cortes no puede llevarse por delante lo que el split necesita."""
     cfg = cargar_config()
     assert set(cfg["dataset"]) == {"target_col", "id_col", "test_size", "random_state"}
-    for bloque in ("paths", "modeling"):
+    for bloque in ("paths", "dataset"):
         assert cfg[bloque], f"bloque {bloque} vacío o ausente"
 
 
@@ -311,7 +314,7 @@ def test_los_pendientes_3_y_4_quedan_declarados_antes_de_medir_el_iv():
         alfa_bonferroni(0)
 
 
-# --- cruce entre las recetas del EDA y el registro de cortes --------------------------------
+# --- cruce entre las recetas del EDA y el registro de cortes
 
 TABLAS = ["bureau", "bureau_balance", "previous_application"]
 # lo que cada agregación añade sin receta, con su motivo declarado en su módulo
@@ -415,7 +418,8 @@ def test_la_ventana_minima_de_la_trayectoria_es_dominio_con_su_contraste_declara
 
 @pytest.mark.parametrize("nombre", ["bb_min_meses_reportados", "bb_mora_reciente_meses"])
 def test_el_denominador_y_la_mora_reciente_de_bb_son_dominio_con_su_contraste(nombre):
-    """El barrido del EDA no tiene pico, así que no hay corte que refijar sobre train (3.8)."""
+    """El barrido del EDA no tiene pico, así que no hay corte que refijar sobre train (el refijado
+    del panel)."""
     assert parametro(nombre).procedencia == "dominio"
     assert valor(nombre) == 6
     assert nombre in con_contraste_pendiente()

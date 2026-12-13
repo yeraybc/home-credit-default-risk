@@ -87,7 +87,7 @@ def test_ningun_cliente_de_validacion_esta_en_entrenamiento(split):
     assert not (ids_train & ids_valid)
 
 
-# --- lógica de la partición, sobre datos sintéticos ----------------------------------------
+# --- lógica de la partición, sobre datos sintéticos
 # Los CSV de data/raw no viajan con el repo, así que la lógica se verifica con un frame
 # inyectado y las cifras reales quedan en los tests de arriba, que se saltan si no hay split.
 
@@ -149,7 +149,7 @@ def test_identificadores_duplicados_fallan(tmp_path):
         construir_split(destino=tmp_path / "s.parquet", app=duplicados)
 
 
-# --- guarda de sobrescritura ----------------------------------------------------------------
+# --- guarda de sobrescritura
 
 
 def test_no_se_pisa_un_split_existente_sin_permiso(tmp_path, clientes):
@@ -183,7 +183,7 @@ def test_sin_persistir_no_choca_con_el_fichero(tmp_path, clientes):
     assert len(en_memoria) == len(clientes)
 
 
-# --- accesores para los consumidores del pipeline -------------------------------------------
+# --- accesores para los consumidores del pipeline
 
 
 @pytest.fixture

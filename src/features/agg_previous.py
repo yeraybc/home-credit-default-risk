@@ -97,8 +97,8 @@ POBLACIONES = {
     "con finalidad informada": lambda d: d["PREV_URGENT_PURPOSE_RATIO"].notna(),
 }
 
-# Lo que la agregación añade y la receta no tiene, con su motivo. Es la lista que el bloque 5
-# tiene que repartir en buckets.
+# Lo que la agregación añade y la receta no tiene, con su motivo. Es la lista que la selección por
+# IV tiene que repartir en buckets.
 COLUMNAS_SIN_RECETA: dict[str, str] = {
     "PREV_RELACION_CORTA_ACTIVA": (
         "el término de la interacción de la relación corta con la actividad alta, el pendiente 7 "
@@ -111,7 +111,7 @@ def fin_de_ventana(p: pd.DataFrame) -> pd.Series:
     """La fecha de la última solicitud del cliente, repetida en cada una de sus filas.
 
     Es el fin de ventana propio de cada cliente, el equivalente aquí del último mes reportado de
-    cada crédito en `bureau_balance`. Lo usa la recencia relativa del 4.10.
+    cada crédito en `bureau_balance`. Lo usa la recencia relativa de la recencia relativa.
     """
     return p.groupby("SK_ID_CURR")["DAYS_DECISION"].transform("max")
 
@@ -121,13 +121,13 @@ def solicitudes_recientes(
 ) -> pd.Series:
     """Máscara de las solicitudes decididas dentro de la ventana, con el borde fuera.
 
-    Vive aquí y no en el refijado del 4.8 porque la cola de actividad se barre sobre la misma
+    Vive aquí y no en el refijado de previas porque la cola de actividad se barre sobre la misma
     población que después cuenta la feature: escrita dos veces, un `>=` en una de las dos elige
     el corte sobre un conteo distinto del que entra en la matriz.
 
     Sin `origen` la ventana se cuenta desde hoy, que es lo que entra en la matriz. Con él se
-    cuenta hacia atrás desde esa fecha por fila, que es la ventana relativa del 4.10: el mismo
-    borde y la misma comparación, y por eso no se escribe dos veces.
+    cuenta hacia atrás desde esa fecha por fila, que es la ventana relativa de la recencia relativa:
+    el mismo borde y la misma comparación, y por eso no se escribe dos veces.
     """
     desde = 0 if origen is None else origen
     return p["DAYS_DECISION"] - desde > -ventana
@@ -159,10 +159,10 @@ def finalidad_declarada(p: pd.DataFrame) -> pd.Series:
 def lectura_solo_vivas(prev: pd.DataFrame) -> pd.Series:
     """El fin previsto por cliente, solo de las operaciones sin fin efectivo (vivas).
 
-    Es la lectura que el 5.6 compara contra `PREV_FUTURE_DUE_MAX`, que cuenta también las ya
-    liquidadas. Llama a `limpiar_previous()`, así que es idempotente sobre un frame ya limpio y no
-    depende de que quien la llame ya lo haya limpiado. No crea columna en la agregación, igual que
-    `lecturas_relativas_previous()` del 4.10: solo informa.
+    Es la lectura que el registro de selección compara contra `PREV_FUTURE_DUE_MAX`, que cuenta
+    también las ya liquidadas. Llama a `limpiar_previous()`, así que es idempotente sobre un frame
+    ya limpio y no depende de que quien la llame ya lo haya limpiado. No crea columna en la
+    agregación, igual que `lecturas_relativas_previous()` de la recencia relativa: solo informa.
 
     Las dos fechas se pasan a `float` antes de limpiar, como en `agregar_previous()`:
     `limpiar_previous()` no fija su tipo a propósito (sale en `float32` o `float64` según lleve

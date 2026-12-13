@@ -33,7 +33,7 @@ IMPORT_A_PAQUETE = {
     "yaml": "pyyaml",
 }
 
-# Convenciones de redacción de los markdown del EDA (CLAUDE.md 9 y 11.2). Se revisan
+# Convenciones de redacción de los markdown del EDA. Se revisan
 # porque son errores que no se ven a ojo: en la ultima pasada manual quedaron 353
 # decimales con punto sin detectar en un solo notebook.
 TIPOGRAFIA = [
@@ -51,7 +51,7 @@ TIPOGRAFIA = [
 VARIABLES_INTERNAS = ["prev_t", "ev_cli", "tiene_prev", "bureau_t", "bureau_client", "map_bc",
                       "fb_flags", "fb_cont", "rank_flags", "df["]
 
-# La conclusion no habla del documento que la contiene (CLAUDE.md 6.3.6b).
+# La conclusion no habla del documento que la contiene.
 META_ESTRUCTURA = [r"secci[óo]n", r"Fase [AB3]", r"notebook", r"§", r"apartado"]
 
 # Arrastran redaccion anterior a la unificacion y se limpian en una pasada aparte:

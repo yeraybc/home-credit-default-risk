@@ -72,7 +72,7 @@ def _bloque(n, semilla, *, ingreso, hora, dia, organizacion, ocupacion, rara):
     # el nivel minoritario tiene que quedarse por debajo de n_min_categoria y el mayoritario por
     # encima: con las dos mitades iguales, AgrupadorDeRaras las funde a las dos en el mismo
     # residual (ninguna llega al mínimo) y la columna sale constante, que `varianza` se lleva
-    # antes de que el `seleccion` del 5.8 pueda mirar el origen que declara
+    # antes de que el `seleccion` de la selección final pueda mirar el origen que declara
     minoria = min(n // 4, max(1, n - valor("n_min_categoria")))
     for c in CATEGORICAS_OHE:
         if c not in (COL_FRANJA, COL_DIA):
@@ -166,7 +166,7 @@ def _transformar(pipeline, frame):
         return pipeline.transform(frame)
 
 
-# --- 1. ningún paso se puede ajustar sobre el conjunto completo sin que se note ---------------
+# --- 1. ningún paso se puede ajustar sobre el conjunto completo sin que se note
 
 
 def test_todos_los_pasos_que_ajustan_dan_algo_distinto_dentro_y_fuera_del_split(base_y_split):
@@ -186,8 +186,8 @@ def test_todos_los_pasos_que_ajustan_dan_algo_distinto_dentro_y_fuera_del_split(
 def test_el_fixture_cubre_todos_los_pasos_que_guardan_estado(base_y_split):
     """Guardián: un paso que ajuste algo y no esté en la tabla se colaría sin comparar nada.
 
-    `cero` y `tray` (desde el 5.3) van en la misma excepción que `ord`: los tres tienen un
-    atributo con `_` (`statistics_`, `categories_`), pero ninguno lo estima de los datos.
+    `cero` y `tray` (desde el reparto de columnas) van en la misma excepción que `ord`: los tres
+    tienen un atributo con `_` (`statistics_`, `categories_`), pero ninguno lo estima de los datos.
     `ord` y `tray` reciben sus niveles fijos por parámetro (`categories=[...]`) y `cero` siempre
     imputa la misma constante, así que su `fit` no puede filtrar nada del split y compararlos no
     prueba ninguna fuga; es justo lo que exige el test de arriba.
@@ -218,7 +218,7 @@ def test_el_fixture_cubre_todos_los_pasos_que_guardan_estado(base_y_split):
     assert not sin_comparar, f"pasos que ajustan algo y nadie compara: {sin_comparar}"
 
 
-# --- 2. transformar la validación no reajusta nada --------------------------------------------
+# --- 2. transformar la validación no reajusta nada
 
 
 def test_transformar_la_validacion_no_mueve_ningun_parametro(base_y_split):
@@ -250,7 +250,7 @@ def test_la_validacion_de_verdad_trae_valores_que_el_ajuste_no_vio(base_y_split)
     assert train["AMT_INCOME_TOTAL"].max() < valid["AMT_INCOME_TOTAL"].min()
 
 
-# --- 3. ningún reajustable conserva el valor del EDA después del fit --------------------------
+# --- 3. ningún reajustable conserva el valor del EDA después del fit
 
 
 def test_los_diez_cortes_de_capa_2a_dejan_de_valer_lo_que_decia_el_eda(base_y_split):
@@ -295,7 +295,7 @@ def test_los_quince_cortes_de_las_auxiliares_siguen_pendientes_tras_ajustar(base
 def test_el_pipeline_no_escribe_en_params_al_ajustarse(base_y_split):
     """El `fit` es puro: quien escribe el registro es `registrar_limites()`, y a mano.
 
-    Dentro del `fit` cada fold del CV del modelado reescribiría el diccionario de módulo y
+    Dentro del `fit` cada fold de la validación cruzada reescribiría el diccionario de módulo y
     ganaría el último, que es estado global a merced del orden en que corran los ajustes.
     """
     base, split = base_y_split

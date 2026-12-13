@@ -1,10 +1,11 @@
 """El `Pipeline` de las capas 2 montado, con su `ColumnTransformer` dentro.
 
 Convierte 180 columnas heterogéneas en una matriz numérica con nombres. El `ColumnTransformer`
-entrega 218, y desde el 5.8 el `SelectorIV` del final las deja en 163, sacando lo que no aporta
-capacidad predictiva propia o ya estaba descartado por el 5.6 o el 5.7. Se ajusta **solo sobre el
+entrega 218, y desde la selección final el `SelectorIV` del final las deja en 163, sacando lo que no
+aporta capacidad predictiva propia o ya estaba descartado por el registro de selección o la
+redundancia entre tablas. Se ajusta **solo sobre el
 80% de entrenamiento**: dos de sus pasos estiman parámetros sobre covariables y tres los estiman
-con el TARGET, el `SelectorIV` entre ellos desde el 5.8.
+con el TARGET, el `SelectorIV` entre ellos desde la selección final.
 
 **Ojo con ese 180, que es otro.** La capa 1 deja 180 columnas contando `TARGET` y `SK_ID_CURR`, o
 sea 178 features, y lo que ve el `ColumnTransformer` son esas 178 más los dos ratios que añade el
@@ -12,9 +13,9 @@ winsorizador. Los dos números coinciden porque se quitan dos y se añaden dos, 
 mismo conjunto.
 
 **Desde el 5.3, el ColumnTransformer reparte ocho buckets y no seis.** Las 79 columnas que las
-tres auxiliares añaden en el 5.2 se reparten entre los seis de siempre (45 numéricas al bucket de
-mediana, 3 banderas de presencia al passthrough) y dos nuevos: `cero`, constante 0 para las 30
-banderas de sí/no de las auxiliares (nunca mediana: en dos de ellas la mediana pondría un 1 a
+tres auxiliares añaden en el ensamblado se reparten entre los seis de siempre (45 numéricas al
+bucket de mediana, 3 banderas de presencia al passthrough) y dos nuevos: `cero`, constante 0 para
+las 30 banderas de sí/no de las auxiliares (nunca mediana: en dos de ellas la mediana pondría un 1 a
 quien no tiene tabla), y `tray`, un ordinal para `BB_TRAJECTORY` con el sin dato en -1. De dónde
 se recupera la ausencia de cada columna imputada está declarado en los cuatro grupos de abajo
 (`PRESENCIA_POR_BANDERA`, `PRESENCIA_POR_COLUMNA`, `PRESENCIA_CASI_EXACTA` e
@@ -31,13 +32,14 @@ El orden de los pasos no es libre y lo fija `sklearn.md`:
    construidos y la hora ya convertida en franja.
 5. `columnas`, el `ColumnTransformer` que reparte cada bucket a su codificación.
 6. `varianza`, la red contra la columna que se quede constante.
-7. `seleccion`, el `SelectorIV` del 5.8: saca lo que no aporta capacidad predictiva propia por
-   IV, más lo que el 5.6 y el 5.7 ya habían decidido sacar. Va montado por
-   `selection.configurar_selector()`, no aquí: sus cuatro listas de origen (candidatas,
-   descartes fijos, protegidas y categóricas) son decisiones del bloque 5 y `pipeline.py` no las
-   conoce. `construir_pipeline()` lo importa dentro de la función y no arriba del módulo, porque
-   `selection.py` ya importa este módulo a nivel de módulo, y un import cruzado arriba cerraría
-   un ciclo.
+7. `seleccion`, el `SelectorIV` de la selección final: saca lo que no aporta capacidad predictiva
+propia por
+   IV, más lo que el registro de selección y la redundancia entre tablas ya habían decidido sacar.
+   Va montado por `selection.configurar_selector()`, no aquí: sus cuatro listas de origen
+   (candidatas, descartes fijos, protegidas y categóricas) son decisiones de la selección por IV y
+   `pipeline.py` no las conoce. `construir_pipeline()` lo importa dentro de la función y no arriba
+   del módulo, porque `selection.py` ya importa este módulo a nivel de módulo, y un import cruzado
+   arriba cerraría un ciclo.
 
 **Pendiente declarado, para que no viva solo en el docstring que lo comete:** `aplicar_dominio()`
 es capa 1 por la regla de la fase, porque no estima nada y no cruza filas, y sin embargo vive
@@ -264,7 +266,7 @@ BANDERAS_AUX: tuple[str, ...] = (
 # Las tres banderas de presencia, que las crea cada `unir_*` en int8 y **no traen ni un NaN**:
 # por eso van al passthrough con las binarias de la tabla principal y no al bucket de constante.
 # Son además lo que recupera la ausencia de casi todo lo de arriba, así que tienen que llegar a
-# la matriz sí o sí; quien las protege de una selección por señal es el 5.8.
+# la matriz sí o sí; quien las protege de una selección por señal es la selección final.
 PRESENCIA_AUX: tuple[str, ...] = (
     "HAS_BUREAU_HISTORY",
     "HAS_BUREAU_BALANCE",
@@ -338,8 +340,8 @@ PRESENCIA_POR_BANDERA: dict[str, str] = {
 # HAS_*. El valor es una función y no un nombre, con el mismo criterio que `POBLACIONES` en
 # `agg_bureau.py`: la condición no siempre es una columna sola (un umbral), y una función es lo
 # único que la representa sin inventar sintaxis. `bb_min_meses_reportados` es el mismo corte de
-# dominio que ya usa `BB_PCT_MONTHS_DPD` para su denominador (3.8). Las tres banderas de
-# trayectoria (`BB_PERSISTENT_DPD_FLAG` y sus dos hermanas) también son NaN exacto sin
+# dominio que ya usa `BB_PCT_MONTHS_DPD` para su denominador (el refijado del panel). Las tres
+# banderas de trayectoria (`BB_PERSISTENT_DPD_FLAG` y sus dos hermanas) también son NaN exacto sin
 # trayectoria evaluable, pero son banderas de sí/no y van al bucket de constante 0, no aquí. El
 # residuo que queda fuera de esta recuperación, entre quien sí tiene panel mensual, medido sobre
 # los 245.993 de entrenamiento, va en `RESIDUO_PRESENCIA_POR_COLUMNA`.
@@ -405,7 +407,7 @@ RESIDUO_PRESENCIA_CASI_EXACTA: dict[str, int] = {
 # exacto el grupo sin ni un dato y `BUILDING_INFO_COUNT` cuenta cuántos hay, pero ninguna de las
 # dos dice cuáles. Es la pérdida consciente de este bucket, y son las que más nulos traen (de
 # 48,17% en `TOTALAREA_MODE` a 69,80% en `COMMONAREA_AVG`). La alternativa, una bandera por
-# columna, son quince columnas más que el IV del bloque 5 tendría que juzgar.
+# columna, son quince columnas más que el IV tendría que juzgar.
 PRESENCIA_POR_BLOQUE: tuple[str, ...] = COLUMNAS_EDIFICIO
 BANDERA_BLOQUE = "HAS_BUILDING_INFO"
 
@@ -416,8 +418,8 @@ BANDERA_BLOQUE = "HAS_BUILDING_INFO"
 # `PREV_STREET_RATIO` no tiene residuo y está en `PRESENCIA_POR_BANDERA`): no hay ninguna otra
 # columna de la matriz que distinga a quien le falta un vencimiento a término, o un par de
 # cifras positivas con qué dividir, de quien sí las trae. Los dos residuos más grandes se anotan
-# aparte porque van a pesar en el IV del 5.5: `PREV_URGENT_PURPOSE_RATIO` imputa el 83,02% de
-# train y `PREV_FUTURE_DUE_MAX` el 46,50%.
+# aparte porque van a pesar en el IV del barrido del IV: `PREV_URGENT_PURPOSE_RATIO` imputa el
+# 83,02% de train y `PREV_FUTURE_DUE_MAX` el 46,50%.
 IMPUTACION_SIN_RASTRO: dict[str, int] = {
     "AMT_GOODS_PRICE": 232,
     "LTV": 232,
@@ -442,7 +444,7 @@ IMPUTACION_SIN_RASTRO: dict[str, int] = {
 # Lo que sí hay es la alarma: un test comprueba que las dos llegan a la matriz. Si alguien sube
 # `app_umbral_varianza`, ese test se pone rojo y obliga a decidir de verdad, en vez de que las dos
 # desaparezcan en silencio. La protección de verdad, frente a una selección por señal, es del
-# bloque 5 y su `control: true`, que es el mecanismo que las recetas ya tienen para esto.
+# selección por IV y su `control: true`, que es el mecanismo que las recetas ya tienen para esto.
 COLUMNAS_PROTEGIDAS_DE_VARIANZA: tuple[str, ...] = ("FLAG_DOCUMENT_3", "FLAG_DOCUMENT_6")
 
 COL_HORA = "HOUR_APPR_PROCESS_START"
@@ -456,7 +458,7 @@ COL_OCUPACION = "OCCUPATION_TYPE"
 # binarias por categoría (contrato, sexo, coche y vivienda) van aquí con `drop="if_binary"` en vez
 # de por cuatro mapeos a mano: sale una columna por cada una igual y no hay diccionarios que
 # mantener. Las cuatro del bloque edificio entran con el nulo como nivel más, sin decidir nada:
-# el EDA las dejó en "binarizar o eliminar, pendiente de IV" y el IV es del bloque 5.
+# el EDA las dejó en "binarizar o eliminar, pendiente de IV" y el IV es de la selección por IV.
 CATEGORICAS_OHE: tuple[str, ...] = (
     "NAME_CONTRACT_TYPE",
     "CODE_GENDER",
@@ -563,7 +565,7 @@ def aplicar_dominio(datos: pd.DataFrame) -> pd.DataFrame:
     **Sustituye y no añade**, que es lo que deja el conteo cuadrado en 101: la hora sale del
     bucket numérico y entra como franja en el de OHE, y el día de la semana se reescribe en su
     sitio y sigue siendo categórico. Añadir la franja al lado dejaría dos columnas de hora
-    correlacionadas casi al máximo, que el control de redundancia del bloque 5 tendría que
+    correlacionadas casi al máximo, que el control de redundancia de la selección por IV tendría que
     deshacer.
 
     Permisivo con la columna ausente, igual que la capa 1: quien exige el contrato es
@@ -632,8 +634,8 @@ def construir_pipeline() -> Pipeline:
     """El pipeline de las capas 2, sin ajustar. Se ajusta con `fit(X, y)` sobre `solo_train()`.
 
     `set_output(transform="pandas")` no es opcional: por defecto el `ColumnTransformer` devuelve
-    un array de numpy y se pierden los nombres de columna, que hacen falta enteros para SHAP en
-    la Fase 5, para el scorecard y para el contrato de la API.
+    un array de numpy y se pierden los nombres de columna, que hacen falta enteros para
+    interpretar la matriz y para aplicarla a datos nuevos.
     """
     # importado aquí y no arriba del módulo: selection.py ya importa pipeline a nivel de módulo
     from src.features.selection import configurar_selector
@@ -641,7 +643,7 @@ def construir_pipeline() -> Pipeline:
     ohe = Pipeline(
         [
             ("agrupa", AgrupadorDeRaras()),
-            # `handle_unknown="ignore"` porque la API va a recibir categorías que no estaban en
+            # `handle_unknown="ignore"` porque pueden llegar categorías que no estaban en
             # el entrenamiento y no puede reventar por eso. `min_frequency` no sirve aquí: agrupa
             # por frecuencia y quien decide la rareza es el paso de delante, con su umbral.
             (
@@ -674,7 +676,7 @@ def construir_pipeline() -> Pipeline:
             # esos folds internos: sin ella, la matriz de entrenamiento cambiaba en cada ajuste.
             (
                 "tgt",
-                TargetEncoder(random_state=cargar_config()["modeling"]["random_state"]),
+                TargetEncoder(random_state=cargar_config()["dataset"]["random_state"]),
                 [COL_OCUPACION],
             ),
             ("bin", "passthrough", list(BINARIAS + PRESENCIA_AUX)),
@@ -710,8 +712,8 @@ def construir_pipeline() -> Pipeline:
             ("columnas", columnas),
             # El suelo va declarado en `params.py`. A cero no elimina ninguna hoy: medido sobre
             # train, la más pobre de las 20 `FLAG_DOCUMENT_*` es la 12, con una sola observación
-            # a 1. Está por el fold del CV del modelado donde esa bandera sí se quede constante y
-            # el número de columnas cambie entre folds.
+            # a 1. Está por el fold de la validación cruzada donde esa bandera sí se quede constante
+            # y el número de columnas cambie entre folds.
             ("varianza", VarianceThreshold(threshold=valor("app_umbral_varianza"))),
             ("seleccion", configurar_selector()),
         ]

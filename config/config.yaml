@@ -1,20 +1,12 @@
 paths:
   raw_data:       "data/raw"
   processed_data: "data/processed"
-  external_data:  "data/external"
   models:         "models"
 
-# Este fichero lleva infraestructura. Los cortes de modelado viven en src/features/params.py,
-# que es donde cada uno declara su procedencia y si hay que reajustarlo sobre el split.
-# De aqui salieron min_iv, n_bins_max y correlation_threshold (que valia 0,95 mientras el
-# umbral real del proyecto es 0,70), y se elimino missing_threshold, porque el EDA decide los
-# nulos columna a columna con IV y no con un umbral unico.
+# Los cortes y umbrales viven en src/features/params.py, con la procedencia de cada uno.
 
 dataset:
   target_col:         "TARGET"
   id_col:             "SK_ID_CURR"
   test_size:          0.2
   random_state:       42
-
-modeling:
-  random_state:    42

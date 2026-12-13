@@ -1,7 +1,7 @@
 """Test de integración de la capa 1 contra el dato real (src/features/build_features.py).
 
-Los demás tests del bloque 1 corren sobre frames sintéticos, que verifican la lógica pero no
-las cifras. Este corre el camino completo, carga, limpieza y partición, sobre
+Los demás tests de la tabla principal corren sobre frames sintéticos, que verifican la lógica pero
+no las cifras. Este corre el camino completo, carga, limpieza y partición, sobre
 application_train de verdad, y fija la puerta de salida del punto 1.1.
 
 Lo que protege por encima de las cifras es **el orden de las capas**. La limpieza es capa 1 y
@@ -27,7 +27,7 @@ from src.features.cleaning import filas_a_eliminar
 from src.features.params import alfa_bonferroni
 from src.features.split import cargar_split, mascara, solo_train
 
-# --- puerta de salida del punto 1.1, medida contra el dato real ------------------------------
+# --- puerta de salida del punto 1.1, medida contra el dato real
 FILAS_CRUDAS = 307_511
 FILAS_LIMPIAS = 307_492
 COLUMNAS_CRUDAS = 122
@@ -73,10 +73,11 @@ def base():
 @pytest.fixture(scope="module")
 def tablas_auxiliares(base):
     """Lo caro del 5.3, cacheado por módulo y sin tocar `PARAMS`: el split y las tres tablas, con
-    el mismo criterio de carga que el 5.2 (`bureau` y `previous_application` sin reducir memoria).
-    `cargar_cortes()` sí muta `PARAMS`, así que va aparte en `base_ensamblada`, de function scope,
-    para no fijarse antes del snapshot de `restaurar_params` (conftest.py) y filtrarse a otros
-    ficheros, como ya explica el mismo desdoblamiento en `tests/test_ensamblado.py`."""
+    el mismo criterio de carga que el ensamblado (`bureau` y `previous_application` sin reducir
+    memoria). `cargar_cortes()` sí muta `PARAMS`, así que va aparte en `base_ensamblada`, de
+    function scope, para no fijarse antes del snapshot de `restaurar_params` (conftest.py) y
+    filtrarse a otros ficheros, como ya explica el mismo desdoblamiento en
+    `tests/test_ensamblado.py`."""
     split = cargar_split()
     bureau = load_table("bureau", reduce_memory=False)
     bb = load_table("bureau_balance")
@@ -86,8 +87,8 @@ def tablas_auxiliares(base):
 
 @pytest.fixture
 def base_ensamblada(tablas_auxiliares):
-    """La base con las tres auxiliares del 5.2 ya pegadas: las 180 columnas que el pipeline exige
-    desde el 5.3, con el contrato de `verificar_contrato_columnas()` en verde."""
+    """La base con las tres auxiliares del ensamblado ya pegadas: las 180 columnas que el pipeline
+    exige desde el 5.3, con el contrato de `verificar_contrato_columnas()` en verde."""
     from src.features.build_features import cargar_cortes, ensamblar_auxiliares
 
     base, split, bureau, bb, prev = tablas_auxiliares
@@ -142,7 +143,7 @@ def test_el_informe_de_la_puerta_cuadra(cruda, limpia):
     assert inf.loc["centinela marcado", "limpia"] == CENTINELA_MARCADO
 
 
-# --- lo que de verdad protege el orden -------------------------------------------------------
+# --- lo que de verdad protege el orden
 
 
 def test_el_split_cubre_exactamente_la_poblacion_limpia(limpia):
@@ -169,7 +170,7 @@ def test_ninguna_fila_eliminada_sobrevive_en_el_split(cruda):
     assert not eliminados & set(cargar_split()["SK_ID_CURR"])
 
 
-# --- puerta de salida del punto 1.2, las features de capa 1 ----------------------------------
+# --- puerta de salida del punto 1.2, las features de capa 1
 # La tripartita del bloque edificio es la cifra que la fija. El notebook la computó sobre 15
 # columnas, los 14 _AVG más TOTALAREA_MODE, aunque su prosa describa el bloque como 46; el
 # detalle de los tres recuentos está en el comentario de cabecera de application.py. Aquí
@@ -284,7 +285,7 @@ def test_el_informe_declara_el_recorrido_entero_de_columnas(cruda, limpia, base)
     assert inf.loc["features de capa 1", "con features"] == FEATURES_DE_CAPA1
 
 
-# --- la ruta de inferencia, contra el dato real ----------------------------------------------
+# --- la ruta de inferencia, contra el dato real
 
 FILAS_TEST = 48_744
 NULOS_ANNUITY_TEST = 24
@@ -293,7 +294,7 @@ NULOS_ANNUITY_TEST = 24
 def test_application_test_no_pierde_ni_un_cliente():
     """Con el borrado de filas dentro de la limpieza, estos 24 desaparecían en silencio.
 
-    En una submission eso es una entrega inválida, y en la API un solicitante sin cuota
+    En una submission eso es una entrega inválida, y en datos nuevos un solicitante sin cuota
     declarada que se queda sin score en vez de recibir uno.
     """
     cruda = load_table("application_test", reduce_memory=False)
@@ -313,7 +314,7 @@ def test_las_provisionales_llegan_a_la_matriz(base):
         assert col in base.columns
 
 
-# --- la remedición del 5.5 de los dos provisionales de application_train ---------------------
+# --- la remedición del barrido del IV de los dos provisionales de application_train
 
 
 def test_informe_provisionales_reproduce_el_comentario_de_cleaning_sobre_la_tabla_cruda(cruda):
@@ -376,7 +377,7 @@ def test_informe_provisionales_remedido_sobre_train():
             assert informe.loc[fila, "p"] < alfa, fila
 
 
-# --- puerta de salida del punto 1.3, los 3xp99 reestimados sobre el split --------------------
+# --- puerta de salida del punto 1.3, los 3xp99 reestimados sobre el split
 # Lo que el bloque pide es la comparación entre lo reestimado y la referencia del EDA, "para que
 # la desviación quede medida y no supuesta". Sale cero en las diez, y por eso este test **no**
 # es la guarda contra ajustar fuera del split: con desviación cero no distingue un ajuste sobre
@@ -467,19 +468,21 @@ def test_la_columna_que_la_limpieza_elimina_no_llega_a_winsorizarse(base, winsor
     assert "DEF_60_CNT_SOCIAL_CIRCLE" in winsor.limites_
 
 
-# --- puerta de salida del punto 1.4, el ensamblado de las capas 2 -----------------------------
-# El reparto de buckets suma las 180 que ve el ColumnTransformer desde el 5.3 (antes 101): las
+# --- puerta de salida del punto 1.4, el ensamblado de las capas 2
+# El reparto de buckets suma las 180 que ve el ColumnTransformer desde el reparto de columnas (antes
+# 101): las
 # 178 de la matriz ensamblada más los dos ratios que añade el 1.3. Cuidado con el otro 101, el de
 # COLUMNAS_CON_FEATURES: ese es solo la capa 1 de application_train, sin las auxiliares, y sigue
-# en 101 porque el 5.3 no lo toca.
+# en 101 porque el reparto de columnas no lo toca.
 COLUMNAS_DEL_COLUMNTRANSFORMER = 180
 # lo que emite el ColumnTransformer, antes del SelectorIV: no se mueve con el 5.8, porque
 # informe_buckets() lee output_indices_ del propio ColumnTransformer y no ve lo que pasa detrás
 COLUMNAS_QUE_EMITE_EL_COLUMNTRANSFORMER = 218
-# la matriz que de verdad entrega ajustar_pipeline(), con el SelectorIV del 5.8 al final:
-# descarta lo que las recetas y el 5.6 ya sacan (18 columnas), los perdedores del 5.7 cuya
-# ganadora se queda y las candidatas cuyo IV no llega a min_iv, medido sobre los 245.993 de train
-# (PUERTA_5_8 en test_iv.py). Era 164 hasta que el término de la interacción dejó de protegerse
+# la matriz que de verdad entrega ajustar_pipeline(), con el SelectorIV de la selección final al
+# final: descarta lo que las recetas y el registro de selección ya sacan (18 columnas), los
+# perdedores de la redundancia entre tablas cuya ganadora se queda y las candidatas cuyo IV no llega
+# a min_iv, medido sobre los 245.993 de train (PUERTA_5_8 en test_iv.py). Era 164 hasta que el
+# término de la interacción dejó de protegerse
 COLUMNAS_DE_LA_MATRIZ_FINAL = 163
 COLUMNAS_DE_OHE = 52
 BUCKETS = {"num": 93, "ohe": 14, "ord": 1, "woe": 1, "tgt": 1, "bin": 39, "cero": 30, "tray": 1}
@@ -513,7 +516,7 @@ def test_la_matriz_final_sale_de_180_columnas_y_da_218(base_ensamblada):
 @sin_csv
 def test_el_ohe_expande_sus_14_columnas_en_52(base_ensamblada):
     """El resto de la aritmética: 93 + 52 + 1 + 1 + 1 + 39 + 30 + 1 son las 218 que emite el
-    ColumnTransformer, antes de que el SelectorIV del 5.8 saque las suyas."""
+    ColumnTransformer, antes de que el SelectorIV de la selección final saque las suyas."""
     from src.features.build_features import ajustar_pipeline
     from src.features.split import cargar_split
 
@@ -529,7 +532,7 @@ def test_el_ohe_expande_sus_14_columnas_en_52(base_ensamblada):
 
 @sin_csv
 def test_el_selector_iv_deja_la_matriz_en_163(base_ensamblada):
-    """La puerta del 5.8: lo que de verdad sale de `ajustar_pipeline()`, después del
+    """La puerta de la selección final: lo que de verdad sale de `ajustar_pipeline()`, después del
     `SelectorIV`. `PUERTA_5_8` en `tests/test_iv.py` fija el IV de cada candidata que sostiene
     este número."""
     from src.features.build_features import ajustar_pipeline
@@ -583,7 +586,7 @@ def test_la_ocupacion_se_codifica_fuera_de_fold_sobre_la_tabla_real(base_ensambl
 @sin_csv
 def test_toda_numerica_con_nulos_declara_de_donde_se_recupera_su_ausencia(base_ensamblada):
     """La imputación rellena las 93 del bucket de mediana (48 de application_train más 45 de las
-    auxiliares desde el 5.3), así que se declara de dónde se recupera cada una.
+    auxiliares desde el reparto de columnas), así que se declara de dónde se recupera cada una.
 
     Rellenar sin rastro borra la diferencia entre "vale la mediana" y "no se sabe". Este test
     comprueba contra la tabla real que ninguna numérica con nulos se queda fuera de los cinco
@@ -690,7 +693,7 @@ def test_las_dos_banderas_protegidas_no_pueden_quedarse_constantes():
     """Por qué la exclusión del plan es inocua con el suelo de varianza a cero.
 
     No es que se confíe en que no pase: es que sobre train la 3 está al 70,99% de unos y la 6 al
-    8,79%, así que ni un fold del CV del modelado las va a dejar sin variación.
+    8,79%, así que ni un fold de la validación cruzada las va a dejar sin variación.
     """
     from src.features.pipeline import COLUMNAS_PROTEGIDAS_DE_VARIANZA
     from src.features.split import solo_train
