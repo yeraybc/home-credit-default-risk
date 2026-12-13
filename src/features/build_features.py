@@ -329,8 +329,8 @@ def ajustar_tramo_bureau(
     de train. Los extremos del tramo pico pasan a `fijar_operativo()`.
 
     Los refijados de bureau van fuera del `Pipeline`, igual que `registrar_limites()`, porque la
-    agregación que consume sus cortes también va fuera. La consecuencia, declarada: en el CV de la
-    Fase 4 el corte elegido sobre todo el 80% se usa en cada fold.
+    agregación que consume sus cortes también va fuera. La consecuencia, declarada: en el CV del
+    modelado el corte elegido sobre todo el 80% se usa en cada fold.
 
     Devuelve el informe, la tasa y la n por tramo con el pico marcado. Revienta si el pico cae en
     un vencimiento pasado, porque la feature cuenta vencimientos futuros.
@@ -387,7 +387,7 @@ def ajustar_cola_bb(
     sobre los clientes de train con histórico. El 22 del EDA era el p99 más uno, y queda marcado en
     el informe como contraste, medido sobre la misma población.
 
-    Va fuera del `Pipeline` por lo mismo que los de bureau, así que en el CV de la Fase 4 cada fold
+    Va fuera del `Pipeline` por lo mismo que los de bureau, así que en el CV del modelado cada fold
     usa el corte elegido sobre todo el 80%. Es más inestable que la cola de bureau: en 15 folds sale
     de 15 a 22, con 18 en seis y 17 en otros seis.
     """
@@ -426,7 +426,7 @@ def ajustar_cola_previous(
     Sobre train el barrido entero baja el corte a 11, que en la rejilla del EDA se quedaba a
     +1,91pp y aquí llega a +2,04pp.
 
-    Va fuera del `Pipeline` por lo mismo que los de bureau, así que en el CV de la Fase 4 cada fold
+    Va fuera del `Pipeline` por lo mismo que los de bureau, así que en el CV del modelado cada fold
     usa el corte elegido sobre todo el 80%. En 15 folds sale 11 en 10 de 15, con 10, 12 y 13 en los
     otros cinco; midiendo sobre la parte de validación, que son cinco veces menos clientes, se abre
     de 9 a 25.
@@ -490,7 +490,7 @@ def ajustar_sobreconcesion_previous(
     y 0,1200), así que la rejilla del EDA decide el valor, como en el tramo de bureau.
 
     Es el más estable de los seis: sale 1,1 en los 15 folds, tanto midiendo sobre la parte de
-    entrenamiento como sobre la de validación, y en el CV de la Fase 4 cada fold usa el elegido
+    entrenamiento como sobre la de validación, y en el CV del modelado cada fold usa el elegido
     sobre todo el 80%, como los de bureau.
 
     Devuelve el barrido, n, r_rb y delta de la bandera por corte con el elegido marcado.
@@ -935,7 +935,7 @@ def ajustar_pipeline(
 
     Devuelve `(pipeline, matriz)`, igual que `ajustar_capa2a()` devuelve `(winsorizador,
     informe)`, y **la matriz sale de `fit_transform` a propósito**. Es la que hay que darle al
-    modelo en la Fase 4: transformar el entrenamiento con el pipeline ya ajustado le da a cada
+    modelo en el modelado: transformar el entrenamiento con el pipeline ya ajustado le da a cada
     fila la media de su propia categoría calculada **con ella dentro**, que es fuga de etiqueta
     en la matriz con la que se entrena. Con la codificación cruzada son 95 valores distintos
     fuera de fold frente a los 19 niveles de dentro, medido sobre train. Devolver las dos cosas
@@ -944,7 +944,7 @@ def ajustar_pipeline(
 
     **Eso vale para la ocupación y no para la organización.** El `WoEEncoder` no cruza folds, así
     que su columna de esta misma matriz sigue siendo de dentro de fold. Está declarado en su
-    docstring con la magnitud medida, y decidirlo es de la Fase 4.
+    docstring con la magnitud medida, y decidirlo es del modelado.
     """
     entrenamiento = solo_train(base, split)
     cfg = cargar_config()["dataset"]
@@ -956,8 +956,8 @@ def ajustar_pipeline(
     return pipeline, matriz
 
 
-# X e y por separado y con SK_ID_CURR de índice: así el TARGET no se puede colar como feature en la
-# Fase 4, y cada par se alinea por índice al cargarlo
+# X e y por separado y con SK_ID_CURR de índice: así el TARGET no se puede colar como feature en el
+# modelado, y cada par se alinea por índice al cargarlo
 FICHEROS_DATOS = {
     "X_train": "X_train.parquet",
     "y_train": "y_train.parquet",

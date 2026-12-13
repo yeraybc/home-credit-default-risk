@@ -929,7 +929,7 @@ def estabilidad_banda(
     el propio `SelectorIV` con `clone()` en cada fold, sin reimplementar el IV aparte. Lo que no
     se reajusta es lo de delante: `matriz` sale del pipeline ajustado sobre todo train, así que
     la imputación y la codificación son las de ese ajuste y no las de cada fold, que sí lo serán
-    en el CV de la Fase 4. `matriz` y `objetivo` son la matriz y el TARGET con los que se ajustó
+    en el CV del modelado. `matriz` y `objetivo` son la matriz y el TARGET con los que se ajustó
     `selector` (o un subconjunto de train).
     """
     check_is_fitted(selector)

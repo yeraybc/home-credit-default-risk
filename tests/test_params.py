@@ -284,10 +284,10 @@ def test_el_umbral_unico_de_nulos_no_se_migro():
 
 
 def test_config_yaml_conserva_la_infraestructura():
-    """Migrar los cortes no puede llevarse por delante lo que el split y la API necesitan."""
+    """Migrar los cortes no puede llevarse por delante lo que el split necesita."""
     cfg = cargar_config()
     assert set(cfg["dataset"]) == {"target_col", "id_col", "test_size", "random_state"}
-    for bloque in ("paths", "modeling", "monitoring", "api", "mlflow"):
+    for bloque in ("paths", "modeling"):
         assert cfg[bloque], f"bloque {bloque} vacío o ausente"
 
 

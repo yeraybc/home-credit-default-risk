@@ -295,7 +295,7 @@ def test_los_quince_cortes_de_las_auxiliares_siguen_pendientes_tras_ajustar(base
 def test_el_pipeline_no_escribe_en_params_al_ajustarse(base_y_split):
     """El `fit` es puro: quien escribe el registro es `registrar_limites()`, y a mano.
 
-    Dentro del `fit` cada fold del CV de la Fase 4 reescribiría el diccionario de módulo y
+    Dentro del `fit` cada fold del CV del modelado reescribiría el diccionario de módulo y
     ganaría el último, que es estado global a merced del orden en que corran los ajustes.
     """
     base, split = base_y_split
@@ -335,7 +335,7 @@ def test_la_matriz_que_se_entrega_es_la_de_fuera_de_fold(base_y_split):
 
     Por ese camino el `TargetEncoder` le da a cada fila la media de su propia categoría calculada
     con ella dentro, o sea la etiqueta de la propia fila metida en su feature. Devolver la matriz
-    junto al pipeline es lo que hace que en la Fase 4 nadie tenga que acordarse de esto.
+    junto al pipeline es lo que hace que en el modelado nadie tenga que acordarse de esto.
     """
     base, split = base_y_split
     pipeline, matriz = ajustar_pipeline(base, split)

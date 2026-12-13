@@ -705,7 +705,7 @@ def test_el_informe_declara_el_n_de_cada_categoria_absorbida(categorico):
 # Aquí sí entra el TARGET al cálculo, así que ajustar fuera de train es fuga de etiqueta y no
 # solo de segundo orden. El fixture lleva un nivel sin ningún positivo a propósito: es el que
 # daría infinito sin suavizado, y es el caso que la tabla real no tiene hoy pero puede tener en
-# cualquier fold del CV de la Fase 4.
+# cualquier fold del CV del modelado.
 
 NIVEL_SIN_MALOS = "impoluto"
 

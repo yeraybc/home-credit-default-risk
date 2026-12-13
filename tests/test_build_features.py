@@ -563,7 +563,7 @@ def test_los_dos_180_no_son_el_mismo_y_se_distinguen(base_ensamblada):
 def test_la_ocupacion_se_codifica_fuera_de_fold_sobre_la_tabla_real(base_ensamblada):
     """La codificación cruzada, contra el dato real: 19 niveles y 95 valores fuera de fold.
 
-    Y la consecuencia operativa, que es la que importa para la Fase 4: la matriz de
+    Y la consecuencia operativa, que es la que importa para el modelado: la matriz de
     entrenamiento tiene que salir de `fit_transform`, no de transformar después con el pipeline
     ya ajustado. Por ese segundo camino cada fila recibe la media de su propia categoría
     calculada con ella dentro, que es fuga de etiqueta en la matriz con la que se entrena.
@@ -690,7 +690,7 @@ def test_las_dos_banderas_protegidas_no_pueden_quedarse_constantes():
     """Por qué la exclusión del plan es inocua con el suelo de varianza a cero.
 
     No es que se confíe en que no pase: es que sobre train la 3 está al 70,99% de unos y la 6 al
-    8,79%, así que ni un fold del CV de la Fase 4 las va a dejar sin variación.
+    8,79%, así que ni un fold del CV del modelado las va a dejar sin variación.
     """
     from src.features.pipeline import COLUMNAS_PROTEGIDAS_DE_VARIANZA
     from src.features.split import solo_train
